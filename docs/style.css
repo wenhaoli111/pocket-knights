@@ -183,3 +183,4 @@ p{font-size:1.07rem;line-height:1.36}
 .moment.soft .spark i{background:#f9f4ff}
 .moment.promoted .crown{width:55%;height:55%}
 @media(prefers-reduced-motion:reduce){#moments,#party{display:none}}
+.visually-hidden{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}

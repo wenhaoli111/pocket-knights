@@ -108,6 +108,11 @@ function boardView(move=null,dragged=false){
    if(cell.dataset.content!==content){cell.innerHTML=content;cell.dataset.content=content}
  }
  $('arrows').innerHTML=arrows.length?'<svg viewBox="0 0 800 800">'+arrows.map(a=>arrow(...a)).join('')+'</svg>':'';
+ if(move){
+   $('captureNotice').textContent=move.captured
+     ? color(move.color)+' '+names[move.piece]+' captured a '+names[move.captured]+' on '+(move.isEnPassant()?move.to[0]+move.from[1]:move.to)+'.'
+     : '';
+ }
  moveEffect(move,cells,dragged,isPuzzle()||prefs.mode==='two'||move?.color===prefs.side,check);
 }
 function welcome(){

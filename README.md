@@ -1,5 +1,7 @@
 # Pocket Knights
 
+[Play Pocket Knights](https://wenhaoli111.github.io/pocket-knights/)
+
 Play chess against Pip the fox at three difficulty levels, play another person on the same screen, or solve 60 puzzles. The game supports touch, mouse and keyboard controls.
 
 ## Playing
@@ -24,7 +26,7 @@ The static site lives in `docs/`. Use GitHub Pages with **Deploy from a branch**
 
 ## Development
 
-Run `npm test` with Node.js 22 or newer to check chess rules, computer moves, puzzle solutions and simulated offline requests. To preview the site locally, run `python3 -m http.server 8000 --directory docs` and open [the local server](http://localhost:8000/). HTTPS or localhost is required for offline storage.
+Run `npm test` with Node.js 22 or newer to check chess rules, computer moves, puzzle solutions, simulated offline requests, audio controls and animations. To preview the site locally, run `python3 -m http.server 8000 --directory docs` and open [the local server](http://localhost:8000/). HTTPS or localhost is required for offline storage.
 
 ## Credits
 

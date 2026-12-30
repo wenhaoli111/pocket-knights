@@ -1,7 +1,7 @@
 // Keep cached files under the scope of this project, including on a shared Pages origin.
 const root = new URL(self.registration.scope);
 const prefix = 'pocket-knights@' + root.pathname + ':';
-const version = prefix + '2';
+const version = prefix + '3';
 const files = [
   'index.html', 'style.css', 'app.js', 'art.js', 'strategy.js', 'puzzles.js', 'think.js', 'effects.js', 'garden.mp3',
   'vendor/chess.js', 'vendor/fredoka.woff2', 'vendor/nunito.woff2',
