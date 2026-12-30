@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#6562bd">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Pocket Knights">
+  <link rel="icon" href="icon.png">
+  <link rel="apple-touch-icon" href="icon.png">
+  <title>Pocket Knights</title>
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="description" content="Play chess with Pip the fox, share a board with a friend, or solve 60 chess puzzles.">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="style.css">
+  <link rel="preload" as="image" href="dusk.webp">
+  <link rel="preload" as="font" href="vendor/fredoka.woff2" crossorigin>
+</head>
+<body>
+<div id="landscape"></div>
+<div id="app">
+ <header>
+   <h1><i data-icon="crown"></i><span>Pocket <b>Knights</b></span></h1>
+   <nav aria-label="Choose activity">
+    <button id="play" aria-pressed="true"><i data-icon="game"></i>Play</button>
+    <button id="puzzles" aria-pressed="false"><i data-icon="puzzle"></i>Puzzles</button>
+   </nav>
+   <div class="tools">
+    <button id="stars" aria-label="My puzzle stars"><i data-icon="star"></i><span id="count">0</span></button>
+    <button id="audio" aria-label="Mute all audio"></button>
+    <button id="settings" aria-label="Settings"><i data-icon="gear"></i></button>
+   </div>
+ </header>
+ <main>
+   <section id="frame" aria-label="Chess board">
+     <div id="board"></div>
+     <div id="arrows" aria-hidden="true"></div>
+   </section>
+   <aside>
+    <div id="fox"><em></em><em></em><em></em><em></em><img src="pip.webp" alt="Pip the fox" draggable="false"></div>
+    <div class="panel">
+     <div id="message" aria-live="polite" aria-atomic="true">
+      <h2 id="title">Your turn!</h2>
+      <p id="tip">I’m Pip! Let’s play a game.</p>
+     </div>
+     <div class="actions">
+      <button id="hint" class="btn gold"><i data-icon="hint"></i>Hint</button>
+      <button id="undo" class="btn plain"><i data-icon="undo"></i>Undo</button>
+     </div>
+     <div id="choice">
+      <span id="chooseLabel">Pip’s level</span>
+      <button id="choose"></button>
+     </div>
+    </div>
+    <button class="btn purple" id="mainBtn"><i data-icon="rotate"></i>New game</button>
+   </aside>
+ </main>
+</div>
+<dialog id="modal" aria-labelledby="modalTitle"></dialog>
+<div id="moments" aria-hidden="true"></div>
+<div id="party" aria-hidden="true"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
