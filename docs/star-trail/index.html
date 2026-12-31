@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#102b34">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pip’s Star Trail">
+<meta name="description" content="Hop across Woodland Hollow, collect stars, and race with Pip to the castle.">
+<title>Pip’s Star Trail</title>
+<link rel="icon" href="./icon.png">
+<link rel="apple-touch-icon" href="./icon.png">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="stylesheet" href="./trail.css">
+</head>
+<body>
+<main class="shell">
+ <header>
+  <a class="logo" href="./" aria-label="Pip’s Star Trail home"><img src="icon.png" alt=""><span>Pip’s <b>Star Trail</b></span></a>
+  <div class="tools">
+   <a class="chess" href="../">♞ <span>Pocket Knights</span></a>
+   <button id="music" class="utility" aria-label="Mute music" title="Mute music">♫</button>
+   <button id="pause" class="utility" aria-label="Pause" title="Pause" disabled>Ⅱ</button>
+  </div>
+ </header>
+ <section id="stage" class="stage" aria-label="Woodland Hollow game">
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <div id="hud" class="hud" hidden>
+   <div class="counter"><span aria-hidden="true">★</span><strong id="stars">0</strong><small id="total"></small><span id="bonusDot" title="Secret star" hidden>✦</span></div>
+   <div class="route" role="progressbar" aria-label="Distance to the castle" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="distance"></span><span class="flag" aria-hidden="true">⚑</span></div>
+  </div>
+  <div id="notice" role="status" hidden></div>
+  <div class="cover" id="welcome">
+   <div class="heroWords">
+    <p class="place">WOODLAND HOLLOW</p>
+    <h1>Pip’s <em>Star Trail</em></h1>
+    <p class="intro">Hop through the forest, gather stars, and light up the castle!</p>
+    <button class="primary" id="start">Play <span aria-hidden="true">▶</span></button>
+   </div>
+   <div class="heroPip"><div class="glow"></div><span>✦</span><span>✧</span><span>✦</span><img src="../pip.webp" alt="Pip the fox wears a gold crown and waves a paw"></div>
+  </div>
+  <div class="cover center" id="break" hidden>
+   <div class="card"><h2>Paused</h2><button class="primary" id="resume">Keep playing <span aria-hidden="true">▶</span></button><button class="link" id="restart">Start over</button></div>
+  </div>
+  <div class="cover center" id="finish" hidden>
+   <canvas id="sparks" aria-hidden="true"></canvas>
+   <div class="card win">
+    <img src="../pip.webp" alt="">
+    <h2>Castle reached!</h2>
+    <p id="result"></p>
+    <p id="secret"></p>
+    <button class="primary" id="again">Play again <span aria-hidden="true">↻</span></button>
+   </div>
+  </div>
+ </section>
+ <div id="controls" class="controls" aria-label="Game controls">
+  <div class="directions">
+   <button class="pad" id="left" aria-label="Move left"><span aria-hidden="true">‹</span></button>
+   <button class="pad" id="right" aria-label="Move right"><span aria-hidden="true">›</span></button>
+  </div>
+  <p id="tip">Hold Jump to go higher.</p>
+  <button class="pad jump" id="jump" aria-label="Jump"><b aria-hidden="true">↑</b> Jump</button>
+ </div>
+ <footer><span>Keyboard <kbd>←</kbd><kbd>→</kbd> <kbd>Space</kbd></span><span id="best"></span></footer>
+</main>
+<script type="module" src="./trail.js"></script>
+</body>
+</html>
