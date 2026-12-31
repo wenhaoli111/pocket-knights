@@ -14,6 +14,8 @@ Play chess against Pip the fox at three difficulty levels, play another person o
 - Choose **New game** to switch sides or play with a friend.
 - Open **History** with the clock at the top to see scores and the last ten results for each mode. Games against Pip show your wins, draws and losses. Two-player games track the winning color. Replacing a game after making a move saves it as unfinished and leaves the score unchanged. Undoing the last move of a finished game reopens it and removes the old result.
 - Tap a game to replay it, step through the moves or drag the slider. **Show a missed checkmate** appears when there was a mate in one on your turn. The replay leaves the live board alone.
+- After a game, choose **Try again with Pip** to practice a position from that game. Pip looks for a stalemate, a missed checkmate, a piece you could save, or a chance to practice escaping check. Practice takes place on a separate board.
+- **Coach** has 18 short exercises for spotting loose pieces, getting out of check, and giving checkmate. Each skill shows how many exercises and game moments you’ve practiced. The first hint explains what to look for. **Show move** draws an arrow.
 - Choose **Puzzles** for free pieces, knight forks and checkmates. Earn a star the first time you solve each puzzle.
 - The first tap starts the instrumental background music. The speaker button mutes all audio. In **Settings**, turn game music (including the victory fanfare) and move sounds on or off separately.
 - Captures sparkle, both pieces move during castling, a new piece gets a crown on promotion, and a king in check gets a pulse. The game respects the device’s Reduce Motion preference.
@@ -21,7 +23,7 @@ Play chess against Pip the fox at three difficulty levels, play another person o
 
 ## Starting fresh
 
-Game history starts empty. An older save offers a one-time choice to keep the board and stars or start fresh. **History → Erase all history → Erase & start fresh** clears saved games, current moves and puzzle progress in this copy of the game. It keeps your nickname and settings. Use the same browser or home-screen app where you played. No game records are sent to a server.
+Game history starts empty. An older save offers a one-time choice to keep the board and stars or start fresh. **History → Erase all history → Erase & start fresh** clears saved games, current moves, puzzle stars and Coach progress in this copy of the game. It keeps your nickname and settings. Use the same browser or home-screen app where you played. No game records are sent to a server.
 
 ## Installing on an iPad
 

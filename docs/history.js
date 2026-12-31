@@ -7,12 +7,12 @@ const side=c=>c==='w'?'White':'Black';
 const date=new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'});
 const button=(id,label,symbol)=>'<button id="'+id+'" aria-label="'+label+'" title="'+label+'">'+icon(symbol)+'</button>';
 
-export function showHistory({games,page,arrow,levels,names,mode,hasBoard,starCount,erase,close}){
+export function showHistory({games,page,arrow,levels,names,mode,hasBoard,starCount,erase,coach,close}){
  const dialog=document.createElement('dialog');
  dialog.id='journal';dialog.setAttribute('aria-labelledby','journalTitle');
  document.body.append(dialog);
  const $=id=>dialog.querySelector('#'+id);
- let timer=null,filter=games[0]?.mode==='two'?'two':games.length?'pip':mode;
+ let timer=null,after,filter=games[0]?.mode==='two'?'two':games.length?'pip':mode;
  const exit=()=>dialog.close();
  const pause=()=>{
   clearInterval(timer);timer=null;
@@ -21,7 +21,7 @@ export function showHistory({games,page,arrow,levels,names,mode,hasBoard,starCou
    $('auto').setAttribute('aria-label','Play replay');$('auto').title='Play replay';
   }
  };
- dialog.addEventListener('close',()=>{pause();dialog.remove();close()},{once:true});
+ dialog.addEventListener('close',()=>{pause();dialog.remove();close(after)},{once:true});
  function frame(title,body,back){
   pause();
   dialog.innerHTML='<div class="journalHead">'+(back?button('toList','Back to games','back'):'<span></span>')+
@@ -39,7 +39,7 @@ export function showHistory({games,page,arrow,levels,names,mode,hasBoard,starCou
    '<div class="resetPanel">'+icon('history')+
    (welcome?'<p>Your new game history starts empty. You can keep your board and stars or start fresh.</p>':'')+
    '<div class="resetCount"></div>'+
-   '<p><strong>Erase &amp; start fresh</strong> permanently clears this board, saved games and puzzle stars here. Your nickname and settings stay.</p>'+
+   '<p><strong>Erase &amp; start fresh</strong> permanently clears this board, saved games, puzzle stars and practice progress here. Your nickname and settings stay.</p>'+
    '<p id="failedReset" role="alert" hidden>Couldn’t clear the saved data. Check storage and reopen the game.</p>'+
    '<button id="keepGame" class="btn plain">'+cancel+'</button>'+
    '<button id="eraseConfirm" class="btn eraseConfirm">Erase &amp; start fresh</button></div>');
@@ -109,6 +109,7 @@ export function showHistory({games,page,arrow,levels,names,mode,hasBoard,starCou
    '<div class="watchActions">'+button('startPos','Starting position','history')+button('prevMove','Previous move','back')+
    button('auto','Play replay','watch')+button('nextMove','Next move','forward')+button('endPos','Final position','flag')+'</div>'+
    (chances.length?'<button id="chance">'+icon('hint')+'<span>Show a missed checkmate</span></button>':'')+
+   (coach?'<button id="coachReplay" class="btn plain">'+icon('shield')+'Practice with Pip</button>':'')+
    '</div>',true);
   $('reviewInfo').textContent=labels[game.outcome]+' · '+(game.mode==='pip'?'Pip '+levels[game.level]:'Two players')+' · '+date.format(new Date(game.date));
   function draw(index,idea){
@@ -156,6 +157,7 @@ export function showHistory({games,page,arrow,levels,names,mode,hasBoard,starCou
    which=(which+1)%chances.length;
    $('chance').querySelector('span').textContent=chances.length>1?'Next missed mate ('+(which+1)+' of '+chances.length+')':'Show missed mate';
   };
+  if(coach)$('coachReplay').onclick=()=>{after=()=>coach(moves,game);exit()};
   draw(pos);
  }
  if(page==='welcome'||page==='reset')reset(page==='welcome');

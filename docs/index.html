@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="victory.css">
   <link rel="stylesheet" href="history.css">
+  <link rel="stylesheet" href="coach.css">
   <link rel="preload" as="image" href="dusk.webp">
   <link rel="preload" as="font" href="vendor/fredoka.woff2" crossorigin>
 </head>
@@ -26,6 +27,7 @@
    <nav aria-label="Choose activity">
     <button id="play" aria-pressed="true"><i data-icon="game"></i>Play</button>
     <button id="puzzles" aria-pressed="false"><i data-icon="puzzle"></i>Puzzles</button>
+    <button id="coach" aria-pressed="false"><i data-icon="hint"></i>Coach</button>
    </nav>
    <div class="tools">
     <button id="gameHistory" title="Game history" aria-label="Game history"><i data-icon="history"></i><span>History</span></button>
@@ -43,6 +45,7 @@
     <div id="fox"><em></em><em></em><em></em><em></em><img src="pip.webp" alt="Pip the fox" draggable="false"></div>
     <div class="panel">
      <div id="message" aria-live="polite" aria-atomic="true">
+      <p id="coachOrigin" hidden></p>
       <h2 id="title">Your turn!</h2>
       <p id="tip">I’m Pip! Let’s play a game.</p>
      </div>

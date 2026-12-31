@@ -5,7 +5,7 @@ import {runInNewContext} from 'node:vm';
 const site='https://example.test/pocket-knights/';
 const read=x=>readFileSync(new URL('docs/'+x,import.meta.url));
 const list=readdirSync(new URL('docs/',import.meta.url),{recursive:true})
-  .filter(f=>/\.(?:js|html|css|mp3|png|webmanifest|woff2|webp)$/.test(f)&&f!=='sw.js');
+  .filter(f=>/\.(?:js|html|css|mp3|png|webmanifest|woff2|webp)$/.test(f)&&f!=='sw.js'&&!f.startsWith('star-trail/'));
 const listeners={},assets=new Map();
 let online=true,claimed=false;
 const cache={
@@ -59,6 +59,7 @@ assert.equal(load('../another-site/'),undefined);
 assert.equal(load('https://other.test/pocket-knights/app.js'),undefined);
 assert.equal(load('index.html','POST'),undefined);
 assert.equal(load('unknown.js'),undefined);
+assert.equal(load('star-trail/'),undefined);
 assets.delete(site+'think.js');
 assert.equal(await ready(),false);
 console.log('Offline simulation passed for home screen and all '+list.length+' assets. Missing asset detected. Adjacent sites untouched.');

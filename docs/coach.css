@@ -1,0 +1,41 @@
+.coachList{display:grid;gap:11px;text-align:left}
+.coachSkill{
+ display:grid;grid-template-columns:41px 1fr;align-items:start;gap:11px;position:relative;
+ text-align:left;border:1.5px solid #decff1;border-radius:19px;background:linear-gradient(145deg,#f7efff,#f0e7fc);
+ padding:13px;color:#49326f;min-height:99px;
+}
+.coachIcon{display:grid;place-items:center;background:#fff8eb;color:#7147a3;width:41px;height:41px;border-radius:13px;border:1.5px solid #e8d4e6}
+.coachIcon .ic{width:23px;height:23px}
+.skillBody{display:grid;gap:4px}
+.skillBody strong{font:620 clamp(1.07rem,4vw,1.24rem)/1.12 var(--display);padding-right:0}
+.coachSkill:has(.coachNext) strong{padding-right:64px}
+.skillBody>span:not(.coachDots){color:#6c587e;font-size:.92rem;line-height:1.22}
+.skillBody small{font-size:.83rem;color:#654d83;line-height:1;font-weight:850}
+.coachNext{position:absolute;top:12px;right:11px;padding:5px 7px;background:#ffe4a1;color:#754a18;border-radius:10px;font-size:.71rem;font-weight:900}
+.coachDots{display:flex;gap:4px;margin:3px 0 2px}
+.coachDots span{height:6px;width:clamp(13px,4.1vw,26px);background:#d5c7e8;border-radius:20px}
+.coachDots .done{background:#398a72}
+#coachOrigin{
+ font:600 .8rem/1.1 var(--display);color:#6f4f9a;border-radius:14px;background:#eee1fb;
+ padding:5px 9px;margin:0 0 6px;
+}
+#coachReplay{font-size:1.03rem;min-height:42px;display:flex;padding:3px 12px;margin:13px auto 0}
+.square.studyTarget::before{
+ content:'';position:absolute;inset:4%;border:3px dashed #ef9d3c;border-radius:12px;
+ pointer-events:none;box-shadow:0 0 0 1px #7c4b37;z-index:1;
+}
+@media(max-width:1100px){
+ nav button{padding-inline:.72em;font-size:clamp(.96rem,1.67vw,1.19rem)}
+}
+@media(min-width:736px) and (max-width:900px){
+ header{gap:8px}h1{font-size:1.35rem}
+ nav{padding:3px;gap:2px}nav button{padding-inline:.5em;font-size:.92rem}
+ nav .ic{width:1.1em}.tools{gap:6px}
+}
+@media(max-width:375px){
+ nav button{gap:4px;padding-inline:6px}
+ .coachSkill{grid-template-columns:34px 1fr;gap:8px;padding:10px}
+ .coachIcon{width:34px;height:34px}.skillBody strong{font-size:1rem}
+}
+#victory .winActions .btn{padding-inline:9px}
+#victory .encore{flex-wrap:wrap}

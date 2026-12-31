@@ -1,11 +1,12 @@
 import {Chess} from './vendor/chess.js';
 import {winningMove} from './strategy.js';
+import {cleanProgress} from './coach.js';
 
 export const key='pocket-knights-v2';
 export const previousKey='pocket-knights-v1';
 export function freshPrefs(prefs){
  const {nickname,music,muted,sound,coords,mode,side,level,flip}=prefs;
- return {nickname,music,muted,sound,coords,mode,side,level,flip,tab:0,kind:0,solved:[],index:[0,0,0]};
+ return {nickname,music,muted,sound,coords,mode,side,level,flip,tab:0,kind:0,solved:[],index:[0,0,0],training:cleanProgress()};
 }
 
 // Keep the board and archive in one write. A stale tab must never restore

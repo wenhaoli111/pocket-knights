@@ -1,4 +1,5 @@
 const drawings={
+shield:'<path d="M12 2.2 20 6v5.7c0 4.6-3.5 8-8 10.1-4.5-2.1-8-5.5-8-10.1V6Z" fill="#d2f4df"/><path d="m8.5 12 2.3 2.4 4.6-5"/>',
 history:'<path d="M3 10a9 9 0 1 1 1.8 8M3 4v6h6m3-3v5l3 2"/>',
 players:'<circle cx="9" cy="8" r="3.7"/><path d="M2 20v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1m0-15a3.6 3.6 0 0 1 0 7m2 2c2.5.8 4 2.5 4 6"/>',
 forward:'<path d="m9 5 7 7-7 7"/>',

@@ -7,6 +7,7 @@ import {puzzles} from './puzzles.js';
 import {sprites,icon,piece} from './art.js';
 import {openBook,freshPrefs,record,key} from './records.js';
 import {showHistory} from './history.js';
+import {skills,practiceTrial,reviewTrial,finishLesson,courseSize,nextPractice,cleanProgress,solves,coachFeedback,coachHint} from './coach.js';
 
 const $=id=>document.getElementById(id);
 const board=$('board'),modal=$('modal');
@@ -24,7 +25,7 @@ const color=c=>c==='w'?'White':'Black';
 const levels=['Easy','Medium','Hard'];
 const topics=['Free pieces','Knight forks','Mate in one'];
 const goals=['Play White. Take a piece that Black can’t take back.','Check the king and attack a rook or queen with the same knight.','Can you checkmate the black king in one move?'];
-let prefs={nickname:'',music:true,muted:false,sound:true,coords:true,mode:'pip',side:'w',level:0,solved:[],index:[0,0,0],kind:0,tab:0,flip:false};
+let prefs={nickname:'',music:true,muted:false,sound:true,coords:true,mode:'pip',side:'w',level:0,solved:[],index:[0,0,0],kind:0,tab:0,flip:false,training:cleanProgress()};
 const match=new Chess();
 let log=[],games=[],listed=false,book,legacy=false;
 try{
@@ -54,15 +55,16 @@ function syncBook(){
 }
 window.addEventListener('storage',e=>{if(e.key===key)syncBook()});
 window.addEventListener('pageshow',syncBook);
-let puzzle,solutions=[],won=false,finishText='',fresh=false;
+let puzzle,solutions=[],won=false,finishText='',fresh=false,lesson=null;
 let selected=null,legal=[],arrows=[],notice=null,job=null,botTimer=null,hintMove=null,drag=null;
 const kind=()=>prefs.kind,number=()=>prefs.index[kind()],pKey=()=>kind()+'-'+number();
 const isPuzzle=()=>prefs.tab===1;
-const current=()=>isPuzzle()?puzzle:match;
+const isMatch=()=>!lesson&&!isPuzzle();
+const current=()=>lesson?.game||(isPuzzle()?puzzle:match);
 const isBot=()=>prefs.mode==='pip'&&match.turn()!==prefs.side;
-const waiting=()=>!isPuzzle()&&isBot()&&!match.isGameOver();
-const canMove=()=>isPuzzle()?!won:!waiting()&&!match.isGameOver();
-const reversed=()=>!isPuzzle()&&(prefs.mode==='pip'?prefs.side==='b':prefs.flip);
+const waiting=()=>isMatch()&&isBot()&&!match.isGameOver();
+const canMove=()=>lesson?!lesson.solved:isPuzzle()?!won:!waiting()&&!match.isGameOver();
+const reversed=()=>lesson?lesson.side==='b':!isPuzzle()&&(prefs.mode==='pip'?prefs.side==='b':prefs.flip);
 const bars=n=>'<span class="bars" aria-hidden="true">'+[0,1,2].map(i=>'<i class="'+(i<=n?'lit':'')+'"></i>').join('')+'</span>';
 function loadPuzzle(){
  puzzle=new Chess(puzzles[kind()][number()]);
@@ -101,8 +103,8 @@ function arrow(from,to,shade='#008878',flip=reversed()){
 }
 function boardView(move=null,dragged=false){
  const g=current(),flip=reversed();
- const end=isPuzzle()?null:result;
- const last=isPuzzle()?(won?puzzle.history({verbose:true}).at(-1):null):log.at(-1);
+ const end=isMatch()?result:null;
+ const last=lesson?lesson.last:isPuzzle()?(won?puzzle.history({verbose:true}).at(-1):null):log.at(-1);
  const check=g.isCheck()?g.findPiece({type:'k',color:g.turn()})[0]:null;
  const order=flip?[...SQUARES].reverse():SQUARES;
  for(let i=0;i<64;i++){
@@ -117,6 +119,7 @@ function boardView(move=null,dragged=false){
    if(s===end?.king&&!check)classes.push('safeKing');
    if(exit)classes.push('exit');
    if(s===reviewSquare)classes.push('review');
+   if(s===lesson?.challenge.marker&&!lesson.solved)classes.push('studyTarget');
    if(s===selected)classes.push('selected');
    if(m)classes.push(m.captured?'capture':'target');
    if(hintMove?.to===s)classes.push('clue');
@@ -132,9 +135,10 @@ function boardView(move=null,dragged=false){
      ? color(move.color)+' '+names[move.piece]+' captured a '+names[move.captured]+' on '+(move.isEnPassant()?move.to[0]+move.from[1]:move.to)+'.'
      : '';
  }
- moveEffect(move,cells,dragged,isPuzzle()||prefs.mode==='two'||move?.color===prefs.side,check);
+ moveEffect(move,cells,dragged,!isMatch()||prefs.mode==='two'||move?.color===prefs.side,check);
 }
 function welcome(){
+ if(lesson)return lesson.solved?['Nice work!',lesson.feedback]:[skills[lesson.trial.skill].short,lesson.challenge.intro];
  if(isPuzzle()){
    if(won)return [fresh?'You got a star!':'Nice work!',finishText];
    return [topics[kind()],goals[kind()]];
@@ -164,12 +168,21 @@ function welcome(){
 function controls(){
  const [title,tip]=notice||welcome();
  $('title').textContent=title;$('tip').textContent=tip;
- $('play').setAttribute('aria-pressed',String(!isPuzzle()));$('puzzles').setAttribute('aria-pressed',String(isPuzzle()));
+ $('play').setAttribute('aria-pressed',String(isMatch()));
+ $('puzzles').setAttribute('aria-pressed',String(!lesson&&isPuzzle()));
+ $('coach').setAttribute('aria-pressed',String(!!lesson));
+ const origin=$('coachOrigin');
+ origin.hidden=!lesson;
+ if(lesson){
+  const {trial}=lesson;
+  origin.textContent=trial.reviewKey?'From your game':'Skill practice · '+(trial.index+1)+' of '+courseSize(trial.skill);
+ }
  $('count').textContent=prefs.solved.length;
  $('stars').setAttribute('aria-label',prefs.solved.length+' puzzle stars. Show progress');
  const audible=!prefs.muted&&(prefs.music||prefs.sound);
  $('audio').innerHTML=icon(audible?'sound':'muted');
  $('audio').setAttribute('aria-label',audible?'Mute all audio':'Turn audio on');
+ if(lesson){lessonControls();return}
  const p=isPuzzle(),multi=prefs.mode==='two';
  const finished=!p&&result;
  $('hint').disabled=!finished&&(!canMove()||job?.hint===true);
@@ -200,7 +213,7 @@ function think(hint){
    work.received=true;work.worker?.terminate();clearTimeout(work.timeout);
    if(!m)m=suggest(fen,level,180);
    work.timeout=setTimeout(()=>{
-     if(job!==work||match.fen()!==fen||isPuzzle())return;
+     if(job!==work||match.fen()!==fen||!isMatch())return;
      job=null;
      if(hint)showHint(m);else commit(m);
    },Math.max(0,(hint?100:640)-performance.now()+start));
@@ -214,7 +227,7 @@ function think(hint){
 }
 function runBot(animate=false){
  clearTimeout(botTimer);
- if(!isPuzzle()&&result){
+ if(isMatch()&&result){
    if(animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches)resultTimer=setTimeout(showResult,650);
    else showResult();
    return;
@@ -231,7 +244,7 @@ function select(s){
  else if(legal.some(m=>m.isKingsideCastle()||m.isQueensideCastle()))tip='You can also castle! Move the king two squares toward the rook.';
  else if(legal.some(m=>m.isEnPassant()))tip='En passant! This pawn can take the pawn that just moved two squares.';
  else if(p.type==='p'&&legal.some(m=>m.promotion))tip='Reach the last row to turn your pawn into a new piece!';
- notice=[t+' · '+places+' '+(places===1?'move':'moves'),tip];render();
+ notice=[t+' · '+places+' '+(places===1?'move':'moves'),lesson&&places?lesson.challenge.intro:tip];render();
 }
 function explain(s){
  const g=current(),p=g.get(selected),d=g.get(s);
@@ -266,7 +279,7 @@ function interact(s,wasDrag=false){
  playMove(matchMoves[0],wasDrag);
 }
 function playMove(move,wasDrag=false){
- const warning=!isPuzzle()&&stalemateWarning(move);
+ const warning=isMatch()&&stalemateWarning(move);
  if(!warning)return commit(move,wasDrag);
  const side=color(warning.side);
  open('This would be a draw','<p>After this move, '+side+' can’t move, but the king on <strong>'+warning.king+'</strong> is safe. That’s stalemate!</p>'+
@@ -279,6 +292,7 @@ function playMove(move,wasDrag=false){
 }
 function commit(m,wasDrag=false){
  stop();
+ if(lesson)return commitLesson(m,wasDrag);
  if(isPuzzle()){
    const ok=solutions.some(a=>a.from===m.from&&a.to===m.to&&a.promotion===m.promotion);
    if(!ok){
@@ -317,12 +331,14 @@ function showHint(m){
  notice=[caps(names[move.piece])+' to '+m.to,tip];render();
 }
 $('hint').onclick=()=>{
- if(!isPuzzle()&&result)return showResult();
+ if(lesson)return hintLesson();
+ if(isMatch()&&result)return showResult();
  if(!canMove())return;
  if(hintMove){clearChoice();render();return}
  if(isPuzzle())showHint(solutions[0]);else think(true);
 };
 $('undo').onclick=()=>{
+ if(lesson)return startLesson(lesson.trial);
  stop();
  if(isPuzzle())loadPuzzle();
  else{
@@ -333,11 +349,114 @@ $('undo').onclick=()=>{
  render();runBot();
 };
 function switchTo(tab){
- if(prefs.tab===tab)return;
- stop();prefs.tab=tab;render();runBot();
+ if(prefs.tab===tab&&!lesson)return;
+ const returning=!!lesson;
+ stop();lesson=null;prefs.tab=tab;render();
+ if(!returning||waiting())runBot();
 }
 $('play').onclick=()=>switchTo(0);
 $('puzzles').onclick=()=>switchTo(1);
+function lessonControls(){
+ const {trial,solved,hints}=lesson;
+ $('hint').disabled=solved;
+ $('hint').innerHTML=icon('hint')+(hints?'Show move':'Hint');
+ $('undo').disabled=false;
+ $('undo').innerHTML=icon('rotate')+'Retry';
+ $('chooseLabel').textContent=color(lesson.side)+' to play';
+ $('choose').innerHTML=icon('shield')+'Skills';
+ $('choose').setAttribute('aria-label','Open skills and progress');
+ const button=$('mainBtn');
+ button.className='btn '+(solved?'gold':'purple');
+ button.innerHTML=solved?(trial.reviewKey?icon('game')+'Back to game':icon('forward')+'Continue'):icon('shield')+'All skills';
+}
+function startLesson(trial){
+ if(!trial)return;
+ release();stop();
+ const game=new Chess(trial.fen);
+ lesson={trial,challenge:trial,game,side:game.turn(),last:null,hints:0,solved:false,feedback:''};
+ render();
+}
+function hintLesson(){
+ if(lesson.solved)return;
+ const trial=lesson.challenge;
+ if(lesson.hints++===0){
+  notice=['A hint from Pip',trial.clue];
+ }else{
+  const move=trial.moves[0];
+  select(move.from);
+  hintMove=move;arrows=[[move.from,move.to]];
+  notice=['Try this move',coachHint(trial,move)];
+ }
+ render();
+}
+function commitLesson(move,dragged){
+ const {trial,challenge}=lesson;
+ const correct=solves(challenge,move);
+ const feedback=coachFeedback(challenge,move,correct);
+ if(!correct){
+  notice=['Try again',feedback];render();return;
+ }
+ if(challenge.task==='setup'){
+  const next=finishLesson(move);
+  if(next){
+   lesson.game.move(move);
+   lesson.last=lesson.game.move(next.reply);
+   lesson.challenge=next.trial;lesson.hints=0;
+   clickSound(!!move.captured);render(lesson.last);
+   return;
+  }
+ }
+ lesson.last=lesson.game.move(move);lesson.solved=true;lesson.feedback=feedback;
+ const group=trial.reviewKey?prefs.training.reviewed[trial.skill]:prefs.training.done;
+ const token=trial.reviewKey||trial.id;
+ const first=!group.includes(token);
+ if(first)group.push(token);
+ clickSound(!!move.captured);
+ render(lesson.last,dragged);
+ if(first)celebrate();
+}
+function nextLesson(){
+ if(!lesson.solved)return coachMenu();
+ const {skill,reviewKey,index}=lesson.trial;
+ if(reviewKey)return switchTo(0);
+ const remaining=nextPractice(prefs.training,skill);
+ if(index+1<courseSize(skill))return startLesson(practiceTrial(skill,index+1));
+ if(remaining>=0)return startLesson(practiceTrial(skill,remaining));
+ coachMenu();
+}
+function coachMenu(){
+ const recommended=skills.findIndex((_,i)=>nextPractice(prefs.training,i)>=0);
+ const cards=skills.map((skill,i)=>{
+  const length=courseSize(i);
+  const practiced=Array.from({length},(_,n)=>prefs.training.done.includes(i+'-'+n));
+  const count=practiced.filter(Boolean).length;
+  const reviewed=prefs.training.reviewed[i].length;
+  const next=i===recommended?'<span class="coachNext">Next up</span>':'';
+  const dots=practiced.map(done=>'<span'+(done?' class="done"':'')+'></span>').join('');
+  return '<button class="coachSkill" data-skill="'+i+'"><span class="coachIcon">'+icon(skill.icon)+'</span>'+
+   '<span class="skillBody"><strong>'+skill.title+'</strong><span>'+skill.description+'</span>'+
+   '<span class="coachDots" aria-hidden="true">'+dots+'</span><small>'+
+   count+' of '+length+' practiced'+(reviewed?' · '+reviewed+(reviewed===1?' game moment':' game moments'):'')+
+   '</small></span>'+next+'</button>';
+ }).join('');
+ const review=result?'<button class="btn gold" id="currentLesson">'+icon('hint')+'Try a move from this game</button>':'';
+ open('Train with Pip','<div class="coachList">'+cards+'</div>'+review);
+ modal.querySelectorAll('[data-skill]').forEach(button=>button.onclick=()=>{
+  const skill=+button.dataset.skill,index=nextPractice(prefs.training,skill);
+  modal.close();startLesson(practiceTrial(skill,Math.max(0,index)));
+ });
+ if(result)$('currentLesson').onclick=()=>{modal.close();coachFromMatch()};
+}
+function coachFromMatch(moves=log,side=prefs.mode==='pip'?prefs.side:null){
+ const trial=reviewTrial(moves,side);
+ if(trial)startLesson(trial);
+ else{
+  const skill=skills.findIndex((_,i)=>nextPractice(prefs.training,i)>=0);
+  const target=Math.max(0,skill);
+  startLesson(practiceTrial(target,Math.max(0,nextPractice(prefs.training,target))));
+ }
+}
+$('coach').onclick=coachMenu;
 function nextPuzzle(){
  stop();let k=kind(),n=number();
  for(let step=0;step<60;step++){
@@ -348,7 +467,7 @@ function nextPuzzle(){
  prefs.kind=k;prefs.index[k]=n;
  loadPuzzle();render();
 }
-$('mainBtn').onclick=()=>isPuzzle()?nextPuzzle():newGame();
+$('mainBtn').onclick=()=>lesson?nextLesson():isPuzzle()?nextPuzzle():newGame();
 $('audio').onclick=()=>{
  if(!prefs.music&&!prefs.sound){prefs.music=true;prefs.sound=true;prefs.muted=false}
  else prefs.muted=!prefs.muted;
@@ -362,7 +481,7 @@ function open(title,content){
 }
 function showResult(){
  clearTimeout(resultTimer);resultTimer=null;
- if(isPuzzle()||!result||$('victory'))return;
+ if(!isMatch()||!result||$('victory'))return;
  if(modal.open){
   modal.addEventListener('close',()=>{if(!modal.open)showResult()},{once:true});
   return;
@@ -371,7 +490,8 @@ function showResult(){
  if(winner&&(prefs.mode==='two'||winner===prefs.side)){
   showVictory(prefs.mode==='two'?color(winner)+' wins!':'You won!',{
    music:prefs.music&&!prefs.muted,
-   play:()=>newGame(),review:()=>reviewEnd(king),undo:()=>$('undo').click()
+   play:()=>newGame(),review:()=>reviewEnd(king),undo:()=>$('undo').click(),
+   coach:()=>coachFromMatch()
   });
   return;
  }
@@ -382,8 +502,10 @@ function showResult(){
  const review=king?'<button class="btn plain" id="review">'+icon('hint')+'Show why</button>':'';
  const back='<button class="btn '+(winner?'plain':'gold')+'" id="takeback">'+icon('undo')+'Undo</button>';
  const again='<button class="btn '+(winner?'gold':'plain')+'" id="again">'+icon('rotate')+'New game</button>';
- open(title,'<div class="resultArt">'+(winner?icon('crown'):piece(side||match.turn(),'k'))+'</div><p>'+message+'</p>'+
+ const coach='<button class="btn gold" id="tryWithPip">'+icon('hint')+'Try again with Pip</button>';
+ open(title,'<div class="resultArt">'+(winner?icon('crown'):piece(side||match.turn(),'k'))+'</div><p>'+message+'</p>'+coach+
    (winner?again+review+back:back+review+again));
+ $('tryWithPip').onclick=()=>{modal.close();coachFromMatch()};
  $('again').onclick=()=>newGame();
  $('takeback').onclick=()=>{modal.close();$('undo').click()};
  if(king)$('review').onclick=()=>{modal.close();reviewEnd(king)};
@@ -443,6 +565,7 @@ function showTopics(){
  });
 }
 $('choose').onclick=()=>{
+ if(lesson)return coachMenu();
  if(isPuzzle())return showTopics();
  if(prefs.mode==='two'){
   options('Board view',['White at the bottom','Black at the bottom'],[],+prefs.flip,i=>{prefs.flip=!!i;render()});return;
@@ -454,7 +577,7 @@ $('choose').onclick=()=>{
 $('stars').onclick=()=>{
  open('Your stars','<p>Earn one star for each new puzzle you solve. Hints are free!</p><div class="list">'+topics.map((s,i)=>'<button data-topic="'+i+'" class="option"><span>'+s+'</span>'+icon('star')+scores(i)+' / 20</button>').join('')+'</div>');
  modal.querySelectorAll('[data-topic]').forEach(b=>b.onclick=()=>{
-  modal.close();stop();prefs.tab=1;prefs.kind=Number(b.dataset.topic);
+  modal.close();stop();lesson=null;prefs.tab=1;prefs.kind=Number(b.dataset.topic);
   const k=kind(),first=puzzles[k].findIndex((_,i)=>!prefs.solved.includes(k+'-'+i));
   prefs.index[k]=Math.max(0,first);loadPuzzle();render();
  });
@@ -571,7 +694,7 @@ board.addEventListener('lostpointercapture',e=>{if(drag?.id===e.pointerId)releas
 board.addEventListener('click',e=>{
  const s=e.target.closest('.square')?.dataset.sq;
  if(!s||modal.open||resultTimer!==null)return;
- if(!isPuzzle()&&result)return reviewEnd(s);
+ if(isMatch()&&result)return reviewEnd(s);
  if(e.detail===0)interact(s);
 });
 board.addEventListener('contextmenu',e=>e.preventDefault());
@@ -589,7 +712,7 @@ function eraseHistory(){
   if(!book)return false;
   book.write({prefs:clean,moves:[],games:[],listed:false});
  }catch{return false}
- stop();release();match.reset();log=[];result=null;games=[];listed=false;legacy=false;
+ stop();release();match.reset();log=[];result=null;games=[];listed=false;legacy=false;lesson=null;
  Object.assign(prefs,clean);loadPuzzle();
  $('party').replaceChildren();$('captureNotice').textContent='';
  notice=['Fresh start!','Your games and stars are cleared. Let’s play!'];
@@ -601,10 +724,12 @@ function historyView(page='list'){
  release();stop();controls();boardView();
  showHistory({games,page,arrow,levels,names,mode:prefs.mode,erase:eraseHistory,
   hasBoard:!!log.length,starCount:prefs.solved.length,
-  close:()=>{
+  coach:(moves,game)=>coachFromMatch(moves,game.mode==='pip'?game.side:null),
+  close:(after)=>{
    const resume=legacy;
    legacy=false;render();
-   if(resume||waiting())runBot();
+   if(after)after();
+   else if(resume||waiting())runBot();
   }
  });
 }
@@ -614,5 +739,9 @@ if(entry==='reset'||entry==='open'){
  window.history.replaceState(null,'',window.location.pathname);
  historyView(entry==='reset'?'reset':'list');
 }else if(legacy)historyView('welcome');
+else if(new URLSearchParams(window.location.search).get('coach')==='open'){
+ window.history.replaceState(null,'',window.location.pathname);
+ render();coachMenu();if(waiting())runBot();
+}
 else{render();runBot()}
 

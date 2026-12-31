@@ -101,8 +101,10 @@ export function showVictory(title,actions){
    '<img src="pip.webp" draggable="false" alt="">'+icon('star')+icon('star')+'</div>'+
   '<div id="ribbon"><span>Checkmate</span></div><h2 id="victoryTitle"></h2>'+
   '<div class="winActions"><button class="btn gold" id="playAgain" autofocus>'+icon('game')+(actions.review?'Play again':'Play chess')+'</button>'+
-    (actions.review?'<button class="btn plain" id="winReview">'+icon('hint')+'Show why</button>':'')+'</div>'+
+    (actions.coach?'<button class="btn plain" id="winCoach">'+icon('hint')+'Try again with Pip</button>':
+     actions.review?'<button class="btn plain" id="winReview">'+icon('hint')+'Show why</button>':'')+'</div>'+
   '<div class="encore"><button id="moreFireworks">'+icon('star')+'More fireworks</button>'+
+    (actions.coach&&actions.review?'<button id="winReview">'+icon('flag')+'Show why</button>':'')+
     (actions.undo?'<button id="winUndo">'+icon('undo')+'Undo</button>':'')+'</div></div>';
  win.querySelector('h2').textContent=title;
  document.body.append(win);
@@ -123,6 +125,7 @@ export function showVictory(title,actions){
  }
  button('.closeWin',actions.close);
  button('#playAgain',actions.play);
+ button('#winCoach',actions.coach);
  button('#winReview',actions.review);
  button('#winUndo',actions.undo);
  replay.onclick=()=>{
