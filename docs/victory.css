@@ -1,0 +1,78 @@
+#victory{
+ --hero:min(34dvh,52vw,290px);
+ position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;
+ padding:max(22px,env(safe-area-inset-top)) 12px max(16px,env(safe-area-inset-bottom));
+ border:0;border-radius:0;box-shadow:none;background:transparent;overflow:auto;text-align:center;color:white;
+}
+#victory[open]{display:grid;place-items:center}
+#victory::backdrop{
+ background:radial-gradient(ellipse at 50% 41%,#9854bf9e 0%,#34206bcf 53%,#150d43ed 100%);
+ -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)
+}
+#victory canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+.closeWin{
+ position:fixed;top:max(15px,env(safe-area-inset-top));right:max(15px,env(safe-area-inset-right));
+ width:46px;height:46px;border-radius:50%;border:2px solid #ffffff9e;background:#352365c9;
+ font-size:1.2rem;z-index:3;color:#fff
+}
+.podium{position:relative;isolation:isolate;width:min(95vw,710px)}
+.champion{position:relative;margin:auto;width:var(--hero);height:var(--hero)}
+.champion:before{
+ content:'';position:absolute;inset:-38%;border-radius:50%;pointer-events:none;z-index:-1;
+ background:radial-gradient(#ffcd55d9 14%,#ffba565e 42%,transparent 67%),repeating-conic-gradient(#fff3be4d 0deg 10deg,transparent 10deg 20deg);
+ -webkit-mask-image:radial-gradient(#000 33%,transparent 69%);mask-image:radial-gradient(#000 33%,transparent 69%);
+ animation:rays 23s linear infinite
+}
+.champion img{
+ width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 6px 0 #563283) drop-shadow(0 0 13px #ffcf5caa);
+ animation:arrive .67s cubic-bezier(.22,.94,.33,1.38) both
+}
+.champion .star{position:absolute;width:22%;height:22%;filter:drop-shadow(0 3px 0 #803975) drop-shadow(0 0 8px #ffdf77a1);animation:shine 1.8s ease-in-out infinite alternate}
+.champion .star:nth-child(1){left:-26%;top:31%;rotate:-22deg}
+.champion .star:nth-child(2){left:-4%;top:4%;width:13%;height:13%;animation-delay:-.7s}
+.champion .star:nth-child(4){right:-21%;top:25%;rotate:18deg;animation-delay:-1.25s}
+.champion .star:nth-child(5){right:-28%;top:56%;width:11%;height:11%;animation-delay:-.3s}
+#ribbon{
+ position:relative;isolation:isolate;margin:calc(var(--hero)*-.118) auto 0;
+ font:650 clamp(1rem,3dvh,1.5rem)/1 var(--display);text-transform:uppercase;letter-spacing:.13em;color:#fff3ae;
+ display:flex;justify-content:center;align-items:center;filter:drop-shadow(0 4px 0 #452469)
+}
+#ribbon span{
+ padding:.42em 1.26em .46em 1.39em;border-radius:.55em;
+ background:linear-gradient(#c74990,#ab2467);border:2px solid #ffcd64;box-shadow:inset 0 2px 0 #ffc5b950;
+ text-shadow:0 2px #81244d
+}
+#ribbon:before,#ribbon:after{
+ content:'';z-index:-1;background:linear-gradient(#8c1e66,#e34279);
+ width:2.5em;height:1.75em;margin:0 -.78em;translate:0 .42em;
+ clip-path:polygon(0 0,100% 10%,100% 100%,0 90%,28% 44%)
+}
+#ribbon:after{scale:-1 1}
+#victoryTitle{
+ font:700 clamp(2.9rem,min(12vw,11.8dvh),6.7rem)/1.04 var(--display);
+ color:#ffe270;letter-spacing:-.023em;text-wrap:balance;margin:.12em 0 .37em;
+ -webkit-text-stroke:.095em #50236f;paint-order:stroke fill;
+ text-shadow:0 .032em 0 #ffb439,0 .085em 0 #582477,0 .12em .19em #270e56bd;
+ animation:arrive .53s .12s cubic-bezier(.22,.94,.33,1.38) both
+}
+.winActions,.encore{display:flex;justify-content:center;align-items:center;gap:clamp(10px,1.8vw,20px)}
+.winActions .btn{min-width:clamp(138px,42%,194px);min-height:55px;font-size:clamp(1.07rem,3.8vw,1.42rem)}
+.encore{margin:clamp(15px,3dvh,26px) auto 0;gap:10px}
+.encore button{background:#301960c7;border:1.5px solid #ecd9ff94;border-radius:32px;padding:.6em 1em;min-height:46px;font:550 clamp(.96rem,3.6vw,1.17rem)/1.1 var(--display)}
+.encore button[hidden]{display:none}
+#victory button:focus-visible{outline:3px solid #fffcdf;outline-offset:6px}
+@keyframes arrive{from{opacity:0;transform:translateY(15%) scale(.66)}to{opacity:1;transform:none}}
+@keyframes rays{to{transform:rotate(360deg)}}
+@keyframes shine{from{transform:scale(.84) rotate(-8deg)}to{transform:scale(1.1) rotate(12deg)}}
+@media(max-height:530px){
+ #victory{--hero:clamp(78px,29dvh,145px);padding-block:10px}
+ .winActions .btn{min-height:43px;font-size:1.05rem}
+ .encore{margin-top:13px}.encore button{min-height:39px;padding:.35em .8em;font-size:.96rem}
+ #victoryTitle{font-size:clamp(2.1rem,11dvh,3.45rem);margin:.13em 0 .35em}
+ #ribbon{font-size:.87rem}
+}
+@media(max-width:365px){
+ .winActions .btn{font-size:.98rem;min-width:44%;gap:.2em}
+ .encore button{padding:.4em .7em}
+}
+@media(prefers-reduced-motion:reduce){.champion:before{animation:none}}

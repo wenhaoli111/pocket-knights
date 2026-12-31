@@ -8,6 +8,9 @@ Play chess against Pip the fox at three difficulty levels, play another person o
 
 - Tap a piece to see its legal moves and a short rule reminder. Dots mark open squares and rings mark captures. Tap a destination or drag the piece there.
 - Try **Hint** for a suggested move or **Undo** to take back a turn.
+- If a move would cause stalemate, try another move, ask for a hint, or play it anyway for a draw.
+- At checkmate or stalemate, choose **Show why**. Tap a × beside the king to see what blocks that square. Tap the king to see whether it’s in check. **Result** brings back the final score and options.
+- A win against Pip or in two-player mode launches fireworks and confetti. Tap **More fireworks** for an encore. [Preview the celebration](https://wenhaoli111.github.io/pocket-knights/fireworks.html) without changing your saved game.
 - Choose **New game** to switch sides or play with a friend.
 - Choose **Puzzles** for free pieces, knight forks and checkmates. Earn a star the first time you solve each puzzle.
 - The first tap starts the instrumental background music. The speaker button mutes all audio. In **Settings**, turn background music and move sounds on or off separately.

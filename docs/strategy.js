@@ -24,9 +24,37 @@ function evaluate(g){
 }
 // chess.js 1.4.0 supplies legal moves in 0x88 coordinates. Use its make/unmake
 // interface for search, avoiding notation conversion and history cloning on every node.
+function mateInOne(g,moves){
+  return moves.find(m=>{
+    g._makeMove(m);
+    const mates=g.isCheckmate();
+    g._undoMove();
+    return mates;
+  });
+}
+// A lone king has at most eight replies. Check short forced wins here before
+// the timed evaluation so a slower device can give the same finishing hint.
+function finishAgainstKing(g,moves){
+  return mateInOne(g,moves)||moves.find(m=>{
+    g._makeMove(m);
+    const replies=g._moves();
+    const forced=replies.length>0&&replies.every(reply=>{
+      g._makeMove(reply);
+      const mate=mateInOne(g,g._moves());
+      g._undoMove();
+      return mate;
+    });
+    g._undoMove();
+    return forced;
+  });
+}
 export function suggest(fen,level=2,budget=620){
-  const g=new Chess(fen), all=g._moves().filter(m=>!m.promotion||m.promotion==='q');
+  const g=new Chess(fen), all=g._moves();
   if(!all.length)return null;
+  if(level===2&&!g._board.some(p=>p&&p.color!==g.turn()&&p.type!=='k')){
+    const win=finishAgainstKing(g,all);
+    if(win)return simple(win);
+  }
   const deadline=performance.now()+budget;
   let nodes=0,expired=false;
   function search(depth,alpha,beta,ply){
@@ -67,7 +95,9 @@ export function suggest(fen,level=2,budget=620){
     ranked=batch.sort((a,b)=>b.score-a.score);
   }
   if(level===0&&Math.random()<.43)return simple(all[Math.floor(Math.random()*all.length)]);
-  const choices=ranked.filter(x=>x.score>=ranked[0].score-[55,26,6][level]);
+  // A mate next move is better than taking the scenic route.
+  const margin=ranked[0].score>89000?0:[55,26,6][level];
+  const choices=ranked.filter(x=>x.score>=ranked[0].score-margin);
   return simple(choices[Math.floor(Math.random()*choices.length)].m);
 }
 

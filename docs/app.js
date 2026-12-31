@@ -1,6 +1,8 @@
 import {enableAudio,clickSound,moveEffect} from './effects.js';
 import {Chess,SQUARES} from './vendor/chess.js';
 import {answers,suggest} from './strategy.js';
+import {ending,stalemateWarning} from './endings.js';
+import {showVictory} from './victory.js';
 import {puzzles} from './puzzles.js';
 import {sprites,icon,piece} from './art.js';
 
@@ -31,6 +33,7 @@ try{
    for(const m of saved.moves)log.push(match.move(m));
  }
 }catch{}
+let result=ending(match),reviewSquare=null,resultTimer=null;
 function cleanName(value){
  return typeof value==='string'?value.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,'').trim().slice(0,12):'';
 }
@@ -88,16 +91,22 @@ function arrow(from,to,shade='#008878'){
 }
 function boardView(move=null,dragged=false){
  const g=current(),flip=reversed();
+ const end=isPuzzle()?null:result;
  const last=isPuzzle()?(won?puzzle.history({verbose:true}).at(-1):null):log.at(-1);
  const check=g.isCheck()?g.findPiece({type:'k',color:g.turn()})[0]:null;
  const order=flip?[...SQUARES].reverse():SQUARES;
  for(let i=0;i<64;i++){
    const s=order[i],cell=cells[s],p=g.get(s),m=legal.find(m=>m.to===s);
-   const label=s+(p?', '+color(p.color)+' '+names[p.type]:'')+(m?(m.captured?', capture':', legal move'):'')+(check===s?', in check':'');
+   const exit=end?.exits?.has(s);
+   const label=s+(p?', '+color(p.color)+' '+names[p.type]:'')+(m?(m.captured?', capture':', legal move'):'')+(check===s?', in check':'')+
+    (exit?', no escape, tap to see why':s===end?.king?', tap to review the king':end?', show game result':'');
    const classes=['square'];
    if(((i>>3)+i)%2)classes.push('dark');
    if(last&&(last.from===s||last.to===s))classes.push('last');
    if(s===check)classes.push('check');
+   if(s===end?.king&&!check)classes.push('safeKing');
+   if(exit)classes.push('exit');
+   if(s===reviewSquare)classes.push('review');
    if(s===selected)classes.push('selected');
    if(m)classes.push(m.captured?'capture':'target');
    if(hintMove?.to===s)classes.push('clue');
@@ -121,13 +130,10 @@ function welcome(){
    return [topics[kind()],goals[kind()]];
  }
  const g=match,m=log.at(-1),multi=prefs.mode==='two';
- if(g.isCheckmate()){
-  const winner=color(m.color);
-  if(multi)return [winner+' wins!','Checkmate! Try swapping colors for your next game.'];
-  return isBot()?[greeting('You won'),'Checkmate! My king has no way out.']:['Checkmate!','Want another try? Tap Undo to take back your turn.'];
- }
- if(g.isDraw()){
-  return ['It’s a draw!',g.isStalemate()?'Stalemate! No legal moves, but the king is safe.':g.isThreefoldRepetition()?'The same position came up three times.':g.isInsufficientMaterial()?'Neither side has enough pieces to checkmate.':'Fifty moves each without a pawn move or capture.'];
+ if(result){
+  if(result.reason)return ['It’s a draw!',result.reason];
+  const title=result.winner?(multi||!isBot()?color(result.winner)+' wins!':greeting('You won')):'Stalemate · Draw';
+  return [title,(result.winner?'Checkmate! ':'The king is safe. ')+'Tap a × to see why the king can’t go there.'];
  }
  if(waiting())return ['Pip’s turn…',g.isCheck()?'Check! Let me find a safe move.':'Hmm, let me think!'];
  if(g.isCheck())return ['Check!',color(g.turn())+' must protect the king. Move, block or capture!'];
@@ -155,8 +161,9 @@ function controls(){
  $('audio').innerHTML=icon(audible?'sound':'muted');
  $('audio').setAttribute('aria-label',audible?'Mute all audio':'Turn audio on');
  const p=isPuzzle(),multi=prefs.mode==='two';
- $('hint').disabled=!canMove()||job?.hint===true;
- $('hint').innerHTML=icon('hint')+(job?.hint?'Thinking':hintMove?'Hide':'Hint');
+ const finished=!p&&result;
+ $('hint').disabled=!finished&&(!canMove()||job?.hint===true);
+ $('hint').innerHTML=finished?icon('flag')+'Result':icon('hint')+(job?.hint?'Thinking':hintMove?'Hide':'Hint');
  $('undo').disabled=p?false:!log.length||(!multi&&prefs.side==='b'&&log.length===1);
  $('undo').innerHTML=p?icon('rotate')+'Retry':icon('undo')+'Undo';
  $('chooseLabel').textContent=p?'Puzzle '+(number()+1)+' of 20':multi?'Board view':'Pip’s level';
@@ -166,9 +173,10 @@ function controls(){
  $('mainBtn').className='btn '+(p&&won?'gold':'purple');
 }
 function render(move=null,dragged=false){controls();boardView(move,dragged);save()}
-function clearChoice(){selected=null;legal=[];notice=null;arrows=[];hintMove=null}
+function clearChoice(){selected=null;legal=[];notice=null;arrows=[];hintMove=null;reviewSquare=null}
 function stop(){
  $('moments').replaceChildren();
+ clearTimeout(resultTimer);resultTimer=null;
  clearTimeout(botTimer);
  if(job){job.worker?.terminate();clearTimeout(job.timeout);job=null}
  clearChoice();
@@ -194,8 +202,13 @@ function think(hint){
  }catch{done(null)}
  controls();
 }
-function runBot(){
+function runBot(animate=false){
  clearTimeout(botTimer);
+ if(!isPuzzle()&&result){
+   if(animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches)resultTimer=setTimeout(showResult,650);
+   else showResult();
+   return;
+ }
  if(waiting()&&!job)botTimer=setTimeout(()=>{if(waiting()&&!job)think(false)},90);
 }
 function select(s){
@@ -238,9 +251,21 @@ function interact(s,wasDrag=false){
  if(!matchMoves.length){explain(s);return}
  if(matchMoves[0].promotion){
   open('Promote your pawn','<p>Which piece would you like?</p><div id="promo">'+matchMoves.map(m=>'<button aria-label="'+names[m.promotion]+'" data-promo="'+m.promotion+'">'+piece(g.turn(),m.promotion)+'</button>').join('')+'</div>');
-  modal.querySelectorAll('[data-promo]').forEach(b=>b.onclick=()=>{modal.close();commit(matchMoves.find(m=>m.promotion===b.dataset.promo))});return;
+  modal.querySelectorAll('[data-promo]').forEach(b=>b.onclick=()=>{modal.close();playMove(matchMoves.find(m=>m.promotion===b.dataset.promo))});return;
  }
- commit(matchMoves[0],wasDrag);
+ playMove(matchMoves[0],wasDrag);
+}
+function playMove(move,wasDrag=false){
+ const warning=!isPuzzle()&&stalemateWarning(move);
+ if(!warning)return commit(move,wasDrag);
+ const side=color(warning.side);
+ open('This would be a draw','<p>After this move, '+side+' can’t move, but the king on <strong>'+warning.king+'</strong> is safe. That’s stalemate!</p>'+
+  '<button id="retryMove" class="btn gold">'+icon('undo')+'Try another move</button>'+
+  '<button id="getClue" class="btn plain">'+icon('hint')+'Show a hint</button>'+
+  '<button id="acceptDraw" class="textAction">Play it anyway</button>');
+ $('retryMove').onclick=()=>{modal.close();clearChoice();render()};
+ $('getClue').onclick=()=>{modal.close();clearChoice();render();think(true)};
+ $('acceptDraw').onclick=()=>{modal.close();commit(move)};
 }
 function commit(m,wasDrag=false){
  stop();
@@ -262,9 +287,9 @@ function commit(m,wasDrag=false){
    clickSound(true);render(move,wasDrag);celebrate();return;
  }
  const move=match.move(m);log.push(move);clickSound(!!move.captured);
+ result=ending(match);
  render(move,wasDrag);
- if(match.isCheckmate()&&(prefs.mode==='two'||isBot()))celebrate();
- runBot();
+ runBot(true);
 }
 function showHint(m){
  select(m.from);
@@ -281,6 +306,7 @@ function showHint(m){
  notice=[caps(names[move.piece])+' to '+m.to,tip];render();
 }
 $('hint').onclick=()=>{
+ if(!isPuzzle()&&result)return showResult();
  if(!canMove())return;
  if(hintMove){clearChoice();render();return}
  if(isPuzzle())showHint(solutions[0]);else think(true);
@@ -290,6 +316,7 @@ $('undo').onclick=()=>{
  if(isPuzzle())loadPuzzle();
  else{
   do{if(!log.length)break;match.undo();log.pop()}while(isBot()&&log.length)
+  result=ending(match);
  }
  render();runBot();
 };
@@ -321,6 +348,52 @@ function open(title,content){
  modal.querySelector('.close').onclick=()=>modal.close();
  if(!modal.open)modal.showModal();
 }
+function showResult(){
+ clearTimeout(resultTimer);resultTimer=null;
+ if(isPuzzle()||!result||$('victory'))return;
+ if(modal.open){
+  modal.addEventListener('close',()=>{if(!modal.open)showResult()},{once:true});
+  return;
+ }
+ const {winner,king,side,reason}=result;
+ if(winner&&(prefs.mode==='two'||winner===prefs.side)){
+  showVictory(prefs.mode==='two'?color(winner)+' wins!':'You won!',{
+   play:()=>newGame(),review:()=>reviewEnd(king),undo:()=>$('undo').click()
+  });
+  return;
+ }
+ const title=winner?color(winner)+' wins!':king?'Stalemate · Draw':'It’s a draw!';
+ const message=reason||(winner?
+  'Checkmate! The king on <strong>'+king+'</strong> is in check and '+color(side)+' can’t stop it.':
+  color(side)+' has no legal move. The king on <strong>'+king+'</strong> is safe, so the game is a draw.');
+ const review=king?'<button class="btn plain" id="review">'+icon('hint')+'Show why</button>':'';
+ const back='<button class="btn '+(winner?'plain':'gold')+'" id="takeback">'+icon('undo')+'Undo</button>';
+ const again='<button class="btn '+(winner?'gold':'plain')+'" id="again">'+icon('rotate')+'New game</button>';
+ open(title,'<div class="resultArt">'+(winner?icon('crown'):piece(side||match.turn(),'k'))+'</div><p>'+message+'</p>'+
+   (winner?again+review+back:back+review+again));
+ $('again').onclick=()=>newGame();
+ $('takeback').onclick=()=>{modal.close();$('undo').click()};
+ if(king)$('review').onclick=()=>{modal.close();reviewEnd(king)};
+}
+function reviewEnd(s){
+ clearTimeout(resultTimer);resultTimer=null;
+ const exit=result.exits?.get(s);
+ if(!exit&&s!==result.king)return showResult();
+ clearChoice();
+ reviewSquare=s;
+ if(!exit){
+  arrows=result.checks.map(from=>[from,s,'#bf3557']);
+  notice=[result.winner?'Checkmate!':'Stalemate · Draw',
+   (result.winner?'The king is in check. ':'No one attacks '+s+'. ')+'Tap a × to see why the king can’t go there.'];
+ }else if(exit.blocker){
+  notice=[s+' is blocked','The king’s own '+names[exit.blocker]+' is already there.'];
+ }else{
+  arrows=exit.attackers.map(from=>[from,s,'#bf3557']);
+  const from=exit.attackers[0];
+  notice=[s+' is guarded','The '+names[match.get(from).type]+' on '+from+' would attack the king on '+s+'.'];
+ }
+ render();
+}
 modal.addEventListener('click',e=>{
  if(e.target===modal){
   const b=modal.getBoundingClientRect();
@@ -341,7 +414,7 @@ function newGame(mode=prefs.mode,side=prefs.side){
  modal.querySelectorAll('[data-value]').forEach(b=>b.onclick=()=>newGame(b.dataset.value,side));
  modal.querySelectorAll('[data-side]').forEach(b=>b.onclick=()=>newGame(mode,b.dataset.side));
  $('go').onclick=()=>{
-  modal.close();stop();match.reset();log=[];prefs.mode=mode;prefs.side=side;prefs.flip=false;render();runBot();
+  modal.close();stop();match.reset();log=[];result=null;prefs.mode=mode;prefs.side=side;prefs.flip=false;render();runBot();
  };
 }
 const scores=k=>prefs.solved.filter(v=>v.startsWith(k+'-')).length;
@@ -479,14 +552,15 @@ board.addEventListener('pointerup',e=>{
 board.addEventListener('pointercancel',release);
 board.addEventListener('lostpointercapture',e=>{if(drag?.id===e.pointerId)release()});
 board.addEventListener('click',e=>{
- if(e.detail!==0)return;
  const s=e.target.closest('.square')?.dataset.sq;
- if(s)interact(s);
+ if(!s||modal.open||resultTimer!==null)return;
+ if(!isPuzzle()&&result)return reviewEnd(s);
+ if(e.detail===0)interact(s);
 });
 board.addEventListener('contextmenu',e=>e.preventDefault());
 window.addEventListener('blur',release);
 document.addEventListener('keydown',e=>{
- if(modal.open)return;
+ if(modal.open||$('victory'))return;
  if(e.key==='Escape'){release();clearChoice();render()}
  const delta={ArrowRight:1,ArrowLeft:-1,ArrowUp:-8,ArrowDown:8}[e.key];
  const s=document.activeElement.dataset.sq;

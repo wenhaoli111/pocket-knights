@@ -64,3 +64,25 @@ events.length=0;moving.length=0;reduce=true;
 moveEffect(m,cells,false,true,'h8');
 assert.equal(events.length+moving.length,0);
 console.log('Passed capture position, sparkles, promotion, check, castling and reduced motion.');
+
+const {fireworks}=await import('./docs/victory.js');
+let nextFrame,streaks=0,confetti=0;
+globalThis.requestAnimationFrame=fn=>{nextFrame=fn;return 1};
+globalThis.cancelAnimationFrame=()=>{nextFrame=null};
+const paint={
+ setTransform(){},clearRect(){},save(){},restore(){},translate(){},rotate(){},
+ createLinearGradient(){return {addColorStop(){}}},
+ createRadialGradient(){return {addColorStop(){}}},
+ beginPath(){},moveTo(){},lineTo(){},stroke(){streaks++},
+ fillRect(x,y,w){if(w>=5&&w<=11)confetti++}
+};
+const screen={clientWidth:1024,clientHeight:768,isConnected:true,getContext:()=>paint};
+fireworks(screen);
+nextFrame(0);nextFrame(510);nextFrame(2450);
+assert(streaks>=50&&confetti>0);
+screen.clientWidth=768;screen.clientHeight=1024;nextFrame(3100);
+assert.equal(screen.width,768);assert.equal(screen.height,1024);
+nextFrame(6750);assert.equal(nextFrame,null);
+const cancel=fireworks(screen);
+nextFrame(7000);cancel();assert.equal(nextFrame,null);
+console.log('Victory fireworks, confetti, rotation, replay and cleanup passed.');

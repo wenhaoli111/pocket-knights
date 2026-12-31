@@ -42,6 +42,9 @@ main{--rail:clamp(302px,27vw,378px);--gap:clamp(32px,4vw,74px);--size:min(calc(9
 .square.dark.last{background:#d5b772}
 .square.selected,.square.dark.selected{background:#ffd34f;box-shadow:inset 0 0 0 3px #e5a431}
 .square.check{background:#ff9183;box-shadow:inset 0 0 0 4px #e9566c}
+.square.safeKing{background:#a9ead5;box-shadow:inset 0 0 0 4px #168575}
+.square.exit:after{content:'×';position:absolute;top:4%;right:4%;width:34%;height:34%;display:grid;place-items:center;border-radius:50%;background:#b82854;color:#fff;box-shadow:0 0 0 2px #fff9f1,0 3px 4px #3d174851;font:800 clamp(.83rem,calc(var(--size)*.035),1.7rem)/1 Nunito,sans-serif}
+.square.exit.review{box-shadow:inset 0 0 0 max(3px,calc(var(--size)*.006)) #b82854;background:#ffd2c6}
 .square.target:after{content:'';position:absolute;border-radius:50%;background:#43206680;width:25%;height:25%}
 .square.capture:after,.square.clue:after{content:'';position:absolute;inset:4%;width:auto;height:auto;border-radius:50%;box-shadow:inset 0 0 0 calc(var(--size)*.009) #6b428fc7;background:none}
 .square.clue:after{box-shadow:inset 0 0 0 calc(var(--size)*.009) #158d86}
@@ -86,6 +89,10 @@ p{font-size:1.07rem;line-height:1.36}
 #modal p{margin:0 0 18px}
 #modal .close{position:absolute;top:14px;right:12px;border-radius:50%;width:40px;height:40px;background:#efe6fa;color:#4f3380}
 #modal .btn{width:100%;margin-top:15px}
+#modal .textAction{min-height:46px;color:#573f86;margin:15px auto -10px;font-weight:900;text-decoration:underline;text-underline-offset:3px}
+#modal .resultArt{display:grid;place-items:center;margin:-4px auto 14px;border-radius:50%;width:74px;height:74px;background:linear-gradient(#fff4cc,#ffda86);box-shadow:0 0 0 3px #fff,0 0 0 5px #ffdc92}
+#modal .resultArt svg{position:static;width:76%;height:76%}
+#modal p:has(+.btn){margin-bottom:4px}
 .list{display:grid;gap:11px}
 .option,.toggle{padding:12px 15px;background:#f2edff;border-radius:17px;border:2px solid #e3d9f6;font-size:1.08rem;font-weight:850;width:100%;gap:9px;text-align:left;min-height:51px}
 .option[aria-pressed=true]{border-color:#9061d9;background:#eaddff}
