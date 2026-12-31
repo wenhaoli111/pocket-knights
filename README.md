@@ -10,10 +10,10 @@ Play chess against Pip the fox at three difficulty levels, play another person o
 - Try **Hint** for a suggested move or **Undo** to take back a turn.
 - If a move would cause stalemate, try another move, ask for a hint, or play it anyway for a draw.
 - At checkmate or stalemate, choose **Show why**. Tap a × beside the king to see what blocks that square. Tap the king to see whether it’s in check. **Result** brings back the final score and options.
-- A win against Pip or in two-player mode launches fireworks and confetti. Tap **More fireworks** for an encore. [Preview the celebration](https://wenhaoli111.github.io/pocket-knights/fireworks.html) without changing your saved game.
+- A win against Pip or in two-player mode launches fireworks and confetti accompanied by a short orchestral fanfare. Tap **More fireworks** for an encore. [Preview the celebration](https://wenhaoli111.github.io/pocket-knights/fireworks.html) without changing your saved game.
 - Choose **New game** to switch sides or play with a friend.
 - Choose **Puzzles** for free pieces, knight forks and checkmates. Earn a star the first time you solve each puzzle.
-- The first tap starts the instrumental background music. The speaker button mutes all audio. In **Settings**, turn background music and move sounds on or off separately.
+- The first tap starts the instrumental background music. The speaker button mutes all audio. In **Settings**, turn game music (including the victory fanfare) and move sounds on or off separately.
 - Captures sparkle, both pieces move during castling, a new piece gets a crown on promotion, and a king in check gets a pulse. The game respects the device’s Reduce Motion preference.
 - Set an optional nickname in **Settings**. The nickname, current game and puzzle progress stay in browser storage on that device. The game has no accounts or analytics.
 
@@ -33,5 +33,5 @@ Run `npm test` with Node.js 22 or newer to check chess rules, computer moves, pu
 
 ## Credits
 
-The original garden soundtrack was created with Sound. The game includes [chess.js](docs/vendor/chess-LICENSE.txt) 1.4.0, [Fredoka](docs/vendor/fredoka-LICENSE.txt) and [Nunito](docs/vendor/nunito-LICENSE.txt). Their license notices are bundled in the vendor folder.
+The original garden soundtrack and victory fanfare were created with Sound. The game includes [chess.js](docs/vendor/chess-LICENSE.txt) 1.4.0, [Fredoka](docs/vendor/fredoka-LICENSE.txt) and [Nunito](docs/vendor/nunito-LICENSE.txt). Their license notices are bundled in the vendor folder.
 

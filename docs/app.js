@@ -358,6 +358,7 @@ function showResult(){
  const {winner,king,side,reason}=result;
  if(winner&&(prefs.mode==='two'||winner===prefs.side)){
   showVictory(prefs.mode==='two'?color(winner)+' wins!':'You won!',{
+   music:prefs.music&&!prefs.muted,
    play:()=>newGame(),review:()=>reviewEnd(king),undo:()=>$('undo').click()
   });
   return;
@@ -477,7 +478,7 @@ async function enableOffline(){
 enableOffline();
 $('settings').onclick=()=>{
  const toggle=(key,name)=>'<button class="toggle" role="switch" data-switch="'+key+'" aria-checked="'+prefs[key]+'"><span>'+name+'</span><span class="switch"></span></button>';
- open('Settings','<label class="nickname">Nickname <span>Optional · saved on this device</span><input type="text" id="nick" placeholder="Your nickname" autocomplete="off" maxlength="12" autocorrect="off" spellcheck="false" enterkeyhint="done"></label><div class="list">'+toggle('music','Background music')+toggle('sound','Move sounds')+toggle('coords','Board letters & numbers')+'<button class="option" id="help"><span>How to play</span>'+icon('game')+'</button></div><div id="offline" role="status"></div><button class="btn purple" id="done">Done</button>');
+ open('Settings','<label class="nickname">Nickname <span>Optional · saved on this device</span><input type="text" id="nick" placeholder="Your nickname" autocomplete="off" maxlength="12" autocorrect="off" spellcheck="false" enterkeyhint="done"></label><div class="list">'+toggle('music','Game and victory music')+toggle('sound','Move sounds')+toggle('coords','Board letters & numbers')+'<button class="option" id="help"><span>How to play</span>'+icon('game')+'</button></div><div id="offline" role="status"></div><button class="btn purple" id="done">Done</button>');
  $('offline').textContent=offlineState;
  $('nick').value=cleanName(prefs.nickname);
  $('nick').oninput=()=>{

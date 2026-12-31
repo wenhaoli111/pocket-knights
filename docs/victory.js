@@ -1,4 +1,5 @@
 import {icon} from './art.js';
+import {enableAudio,musicReady,playFanfare,stopFanfare} from './effects.js';
 
 // Use elapsed time instead of frame counts so the finale lasts the same amount
 // of time at different refresh rates. Only one show can run at a time.
@@ -107,9 +108,13 @@ export function showVictory(title,actions){
  document.body.append(win);
  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
  let stop,after=actions.close;
- function launch(){
+ const replay=win.querySelector('#moreFireworks');
+ let needsTap=actions.music&&!musicReady();
+ function animate(){
   stop?.();
-  win.querySelector('#moreFireworks').hidden=reduce.matches;
+  replay.hidden=reduce.matches&&!actions.music;
+  replay.innerHTML=needsTap?icon('sound')+'Play with music':
+   reduce.matches?icon('sound')+'Replay music':icon('star')+'More fireworks';
   if(!reduce.matches)stop=fireworks(win.querySelector('canvas'));
  }
  function button(selector,callback){
@@ -120,12 +125,19 @@ export function showVictory(title,actions){
  button('#playAgain',actions.play);
  button('#winReview',actions.review);
  button('#winUndo',actions.undo);
- win.querySelector('#moreFireworks').onclick=launch;
+ replay.onclick=()=>{
+  // A preview or a restored win needs a real tap to unlock audio on iPad.
+  if(actions.preview)enableAudio({music:true,sound:false,muted:false,preview:true});
+  needsTap=false;
+  if(actions.music)playFanfare();
+  animate();
+ };
  win.addEventListener('close',()=>{
-  stop?.();reduce.removeEventListener?.('change',launch);
+  stop?.();stopFanfare();reduce.removeEventListener?.('change',animate);
   win.remove();after?.();
  },{once:true});
  win.showModal();
- reduce.addEventListener?.('change',launch);
- launch();
+ reduce.addEventListener?.('change',animate);
+ animate();
+ if(actions.music&&!needsTap)playFanfare();
 }

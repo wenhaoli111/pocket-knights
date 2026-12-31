@@ -2,12 +2,21 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {Chess,SQUARES} from './docs/vendor/chess.js';
-const listeners={},events=[],moving=[];
+const listeners={},events=[],moving=[],requests=[];
 let starts=0,volume=0,track,ctx,reduce=false;
 class TestAudio{
  constructor(){this.state='running';ctx=this;this.currentTime=0}
- createGain(){return {gain:{setTargetAtTime(v){volume=v}},connect(){}}}
- createBufferSource(){return track={connect(){},start(){starts++}}}
+ createGain(){
+  const gain={
+   targets:[],
+   cancelScheduledValues(time){this.targets=this.targets.filter(t=>t[1]<time)},
+   setTargetAtTime(v,t,s){this.targets.push([v,t,s]);if(t<=ctx.currentTime)volume=v}
+  };
+  return {gain,connect(){},disconnect(){}};
+ }
+ createBufferSource(){return track={
+  connect(output){this.output=output},disconnect(){},start(){starts++},stop(time){this.stopAt=time}
+ }}
  decodeAudioData(data){assert(data.byteLength>1000);return data}
  async resume(){this.state='running'}
  async suspend(){this.state='suspended'}
@@ -25,12 +34,15 @@ class TestNode{
  remove(){}
  querySelector(){return this}
 }
-globalThis.fetch=async url=>({ok:true,arrayBuffer:async()=>fs.readFileSync(url)});
+globalThis.fetch=async url=>{
+ requests.push(url.pathname.split('/').pop());
+ return {ok:true,arrayBuffer:async()=>fs.readFileSync(url)};
+};
 globalThis.Element=TestNode;
 globalThis.matchMedia=()=>({matches:reduce});
 globalThis.document={hidden:false,addEventListener:(k,f)=>listeners[k]=f,createElement(){return new TestNode('a1')},getElementById(){return new TestNode('a1')}};
 globalThis.window={addEventListener:(k,f)=>listeners[k]=f,AudioContext:TestAudio};
-const {moveEffect,enableAudio}=await import('./docs/effects.js');
+const {moveEffect,enableAudio,playFanfare,stopFanfare,musicReady}=await import('./docs/effects.js');
 assert.equal(starts,0);
 const p={sound:true,music:true,muted:false};
 enableAudio(p);enableAudio(p);
@@ -42,6 +54,33 @@ p.music=true;p.sound=false;enableAudio(p);assert(volume>0);
 document.hidden=true;listeners.visibilitychange();assert.equal(ctx.state,'suspended');
 document.hidden=false;listeners.visibilitychange();assert.equal(ctx.state,'running');assert.equal(starts,1);
 console.log('Music starts once, loops, pauses and honors independent switches.');
+
+const garden=track;
+assert(musicReady());
+const pending=playFanfare();stopFanfare();await pending;
+assert.equal(starts,1);
+await playFanfare();
+const first=track;
+assert(!first.loop);assert.equal(first.output.gain.value,.22);
+assert.equal(starts,2);assert(!garden.stopAt);assert(volume<.03);
+assert.deepEqual(garden.output.gain.targets.at(-1),[.42,2.9,.47]);
+await playFanfare();
+assert.equal(first.stopAt,.06);assert.equal(starts,3);
+first.onended();assert(volume<.03);
+track.onended();assert.equal(volume,.42);
+await playFanfare();
+p.muted=true;enableAudio(p);assert(track.stopAt);assert.equal(volume,0);
+await playFanfare();assert.equal(starts,4);
+p.muted=false;p.music=false;p.sound=true;enableAudio(p);
+await playFanfare();assert.equal(starts,4);
+assert.deepEqual(requests.sort(),['fanfare.mp3','garden.mp3']);
+const preview=await import('./docs/effects.js?preview');
+preview.enableAudio({music:true,sound:false,muted:false,preview:true});
+await preview.playFanfare();
+assert.equal(starts,5);assert(!track.loop);
+assert.deepEqual(requests.slice(2),['fanfare.mp3']);
+preview.stopFanfare();assert(track.stopAt);
+console.log('Victory music, crossfade, replay, cancellation, mute and standalone preview passed.');
 
 const cells=Object.fromEntries(SQUARES.map(s=>[s,new TestNode(s)]));
 const game=new Chess();

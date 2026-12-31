@@ -2,16 +2,61 @@ import {icon,piece} from './art.js';
 
 // Audio starts from the first tap. Keep the music and the wooden piece sounds independent.
 let context, music, loading, gain, allowed=false, settings;
+let fanfare,playing;
+const musicOn=()=>settings?.music&&!settings.muted&&!document.hidden;
+export const musicReady=()=>musicOn()&&context?.state==='running';
 function tune(){
  if(!context || !gain)return;
- const volume=settings.music&&!settings.muted&&!document.hidden ? .42 : 0;
- gain.gain.setTargetAtTime(volume,context.currentTime,.055);
+ const now=context.currentTime,volume=musicOn() ? .42 : 0;
+ const duck=playing?.restoreAt>now;
+ gain.gain.cancelScheduledValues(now);
+ gain.gain.setTargetAtTime(duck ? volume*.04 : volume,now,.055);
+ if(duck)gain.gain.setTargetAtTime(volume,playing.restoreAt,.47);
+}
+async function decode(path){
+ const response=await fetch(new URL(path,import.meta.url));
+ if(!response.ok)throw Error('Soundtrack unavailable');
+ return context.decodeAudioData(await response.arrayBuffer());
+}
+function prepareFanfare(){
+ return fanfare??=decode('./fanfare.mp3').catch(()=>{fanfare=null;return null});
+}
+export function stopFanfare(){
+ if(!playing)return;
+ const {source,level}=playing;
+ playing=null;
+ if(source){
+  level.gain.setTargetAtTime(0,context.currentTime,.012);
+  source.stop(context.currentTime+.06);
+ }
+ tune();
+}
+export async function playFanfare(){
+ if(!musicOn()||!context)return;
+ stopFanfare();
+ const cue={};
+ playing=cue;
+ const buffer=await prepareFanfare();
+ // Replaying or closing the dialog while the file loads cancels this cue.
+ if(playing!==cue)return;
+ if(!buffer||!musicOn()){playing=null;return}
+ const source=context.createBufferSource(),level=context.createGain();
+ source.buffer=buffer;
+ level.gain.value=.22;
+ source.connect(level);level.connect(context.destination);
+ // The brass resolves at 2.9 s. Bring the garden back under the bell tail.
+ Object.assign(cue,{source,level,restoreAt:context.currentTime+2.9});
+ source.onended=()=>{
+  source.disconnect();level.disconnect();
+  if(playing===cue){playing=null;tune()}
+ };
+ tune();source.start();
 }
 function startTrack(){
- if(!settings.music||settings.muted||music||loading||!context)return;
- loading=fetch(new URL('./garden.mp3',import.meta.url))
-  .then(r=>{if(!r.ok)throw Error('Soundtrack unavailable');return r.arrayBuffer()})
-  .then(data=>context.decodeAudioData(data))
+ if(!musicOn()||!context)return;
+ prepareFanfare();
+ if(settings.preview||music||loading)return;
+ loading=decode('./garden.mp3')
   .then(buffer=>{
     gain=context.createGain();gain.gain.value=0;
     music=context.createBufferSource();music.buffer=buffer;music.loop=true;
@@ -22,6 +67,7 @@ function startTrack(){
 }
 export function enableAudio(prefs){
  settings=prefs;
+ if(!musicOn())stopFanfare();
  allowed=true;
  if(!prefs.muted&&(prefs.music||prefs.sound)){
   try{
@@ -32,7 +78,10 @@ export function enableAudio(prefs){
  }
  tune();
 }
-function pause(){if(context&&context.state==='running')context.suspend().catch(()=>{})}
+function pause(){
+ stopFanfare();
+ if(context&&context.state==='running')context.suspend().catch(()=>{});
+}
 function resume(){if(allowed&&!document.hidden)enableAudio(settings)}
 document.addEventListener('visibilitychange',()=>document.hidden?pause():resume());
 window.addEventListener('pagehide',pause);
