@@ -1,4 +1,10 @@
 const drawings={
+history:'<path d="M3 10a9 9 0 1 1 1.8 8M3 4v6h6m3-3v5l3 2"/>',
+players:'<circle cx="9" cy="8" r="3.7"/><path d="M2 20v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1m0-15a3.6 3.6 0 0 1 0 7m2 2c2.5.8 4 2.5 4 6"/>',
+forward:'<path d="m9 5 7 7-7 7"/>',
+back:'<path d="m15 5-7 7 7 7"/>',
+watch:'<path d="m7 4 12 8-12 8Z" fill="currentColor"/>',
+pause:'<path d="M8 5v14M16 5v14" stroke-width="5"/>',
 game:'<path d="M7.8 5.5h8.4c3 0 4 3.3 4.7 7l.75 4.4c.4 3.2-2.6 4.4-4.65 2l-2.5-3H9.4l-2.5 3c-2.1 2.4-5.1 1.2-4.6-2l.7-4.4c.6-3.7 1.8-7 4.8-7Z"/><path d="M6 10.7h4m-2-2v4m7-1h.1m2.3-2.4h.1"/>',
 puzzle:'<path d="M9 4.5H5A1.5 1.5 0 0 0 3.5 6v4a2.7 2.7 0 1 1 0 5v4A1.5 1.5 0 0 0 5 20.5h4a2.7 2.7 0 1 1 5 0h4a1.5 1.5 0 0 0 1.5-1.5v-4a2.7 2.7 0 1 0 0-5V6A1.5 1.5 0 0 0 18 4.5h-4a2.7 2.7 0 1 0-5 0Z"/>',
 undo:'<path d="M4 10h10a6 6 0 1 1 0 12h-4M9 5l-5 5 5 5" transform="translate(0 -1.5)"/>',

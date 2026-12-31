@@ -12,10 +12,16 @@ Play chess against Pip the fox at three difficulty levels, play another person o
 - At checkmate or stalemate, choose **Show why**. Tap a × beside the king to see what blocks that square. Tap the king to see whether it’s in check. **Result** brings back the final score and options.
 - A win against Pip or in two-player mode launches fireworks and confetti accompanied by a short orchestral fanfare. Tap **More fireworks** for an encore. [Preview the celebration](https://wenhaoli111.github.io/pocket-knights/fireworks.html) without changing your saved game.
 - Choose **New game** to switch sides or play with a friend.
+- Open **History** with the clock at the top to see scores and the last ten results for each mode. Games against Pip show your wins, draws and losses. Two-player games track the winning color. Replacing a game after making a move saves it as unfinished and leaves the score unchanged. Undoing the last move of a finished game reopens it and removes the old result.
+- Tap a game to replay it, step through the moves or drag the slider. **Show a missed checkmate** appears when there was a mate in one on your turn. The replay leaves the live board alone.
 - Choose **Puzzles** for free pieces, knight forks and checkmates. Earn a star the first time you solve each puzzle.
 - The first tap starts the instrumental background music. The speaker button mutes all audio. In **Settings**, turn game music (including the victory fanfare) and move sounds on or off separately.
 - Captures sparkle, both pieces move during castling, a new piece gets a crown on promotion, and a king in check gets a pulse. The game respects the device’s Reduce Motion preference.
 - Set an optional nickname in **Settings**. The nickname, current game and puzzle progress stay in browser storage on that device. The game has no accounts or analytics.
+
+## Starting fresh
+
+Game history starts empty. An older save offers a one-time choice to keep the board and stars or start fresh. **History → Erase all history → Erase & start fresh** clears saved games, current moves and puzzle progress in this copy of the game. It keeps your nickname and settings. Use the same browser or home-screen app where you played. No game records are sent to a server.
 
 ## Installing on an iPad
 

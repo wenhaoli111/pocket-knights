@@ -5,6 +5,8 @@ import {ending,stalemateWarning} from './endings.js';
 import {showVictory} from './victory.js';
 import {puzzles} from './puzzles.js';
 import {sprites,icon,piece} from './art.js';
+import {openBook,freshPrefs,record,key} from './records.js';
+import {showHistory} from './history.js';
 
 const $=id=>document.getElementById(id);
 const board=$('board'),modal=$('modal');
@@ -22,17 +24,16 @@ const color=c=>c==='w'?'White':'Black';
 const levels=['Easy','Medium','Hard'];
 const topics=['Free pieces','Knight forks','Mate in one'];
 const goals=['Play White. Take a piece that Black can’t take back.','Check the king and attack a rook or queen with the same knight.','Can you checkmate the black king in one move?'];
-const dataKey='pocket-knights-v1';
 let prefs={nickname:'',music:true,muted:false,sound:true,coords:true,mode:'pip',side:'w',level:0,solved:[],index:[0,0,0],kind:0,tab:0,flip:false};
 const match=new Chess();
-let log=[];
+let log=[],games=[],listed=false,book,legacy=false;
 try{
- const saved=JSON.parse(localStorage.getItem(dataKey));
- if(saved){
-   Object.assign(prefs,saved.prefs);
-   for(const m of saved.moves)log.push(match.move(m));
- }
-}catch{}
+ const saved=openBook(localStorage);
+ Object.assign(prefs,saved.prefs);
+ for(const m of saved.moves)log.push(match.move(m));
+ ({games,listed,legacy}=saved);
+ book={write:saved.write,stale:saved.stale};
+}catch{$('saveWarning').hidden=false}
 let result=ending(match),reviewSquare=null,resultTimer=null;
 function cleanName(value){
  return typeof value==='string'?value.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,'').trim().slice(0,12):'';
@@ -42,8 +43,17 @@ function greeting(text){
  return text+(nick?', '+nick:'')+'!';
 }
 function save(){
- try{localStorage.setItem(dataKey,JSON.stringify({prefs,moves:log.map(m=>m.san)}))}catch{}
+ if(!book||legacy)return;
+ try{
+  book.write({prefs,moves:log.map(m=>m.san),games,listed});
+  $('saveWarning').hidden=true;
+ }catch{$('saveWarning').hidden=false}
 }
+function syncBook(){
+ try{if(book?.stale())window.location.reload()}catch{}
+}
+window.addEventListener('storage',e=>{if(e.key===key)syncBook()});
+window.addEventListener('pageshow',syncBook);
 let puzzle,solutions=[],won=false,finishText='',fresh=false;
 let selected=null,legal=[],arrows=[],notice=null,job=null,botTimer=null,hintMove=null,drag=null;
 const kind=()=>prefs.kind,number=()=>prefs.index[kind()],pKey=()=>kind()+'-'+number();
@@ -83,8 +93,8 @@ function celebrate(){
  }
  $('fox').animate?.([{transform:'translateY(0)'},{transform:'translateY(-16px) rotate(-6deg)'},{transform:'translateY(0)'}],{duration:450});
 }
-function arrow(from,to,shade='#008878'){
- const order=reversed()?[...SQUARES].reverse():SQUARES;
+function arrow(from,to,shade='#008878',flip=reversed()){
+ const order=flip?[...SQUARES].reverse():SQUARES;
  const point=s=>[(order.indexOf(s)%8+.5)*100,(Math.floor(order.indexOf(s)/8)+.5)*100];
  const [x,y]=point(from),[u,v]=point(to),len=Math.hypot(u-x,v-y),ang=Math.atan2(v-y,u-x)*180/Math.PI;
  return '<g transform="translate('+x+' '+y+') rotate('+ang+')" fill="'+shade+'" opacity=".88" stroke="white" stroke-width="3" stroke-linejoin="round"><path d="M22 -8 H'+(len-38)+' v-15 L'+(len-8)+' 0 l-30 23 v-15 H22Z"/></g>';
@@ -288,6 +298,7 @@ function commit(m,wasDrag=false){
  }
  const move=match.move(m);log.push(move);clickSound(!!move.captured);
  result=ending(match);
+ if(result){games.unshift(record(prefs,log,result));listed=true}
  render(move,wasDrag);
  runBot(true);
 }
@@ -315,6 +326,7 @@ $('undo').onclick=()=>{
  stop();
  if(isPuzzle())loadPuzzle();
  else{
+  if(listed){games.shift();listed=false}
   do{if(!log.length)break;match.undo();log.pop()}while(isBot()&&log.length)
   result=ending(match);
  }
@@ -415,6 +427,10 @@ function newGame(mode=prefs.mode,side=prefs.side){
  modal.querySelectorAll('[data-value]').forEach(b=>b.onclick=()=>newGame(b.dataset.value,side));
  modal.querySelectorAll('[data-side]').forEach(b=>b.onclick=()=>newGame(mode,b.dataset.side));
  $('go').onclick=()=>{
+  if(!result&&log.length&&(prefs.mode==='two'||log.some(m=>m.color===prefs.side))){
+   games.unshift(record(prefs,log,null));
+  }
+  listed=false;
   modal.close();stop();match.reset();log=[];result=null;prefs.mode=mode;prefs.side=side;prefs.flip=false;render();runBot();
  };
 }
@@ -561,11 +577,42 @@ board.addEventListener('click',e=>{
 board.addEventListener('contextmenu',e=>e.preventDefault());
 window.addEventListener('blur',release);
 document.addEventListener('keydown',e=>{
- if(modal.open||$('victory'))return;
+ if(modal.open||$('victory')||$('journal'))return;
  if(e.key==='Escape'){release();clearChoice();render()}
  const delta={ArrowRight:1,ArrowLeft:-1,ArrowUp:-8,ArrowDown:8}[e.key];
  const s=document.activeElement.dataset.sq;
  if(delta&&s){e.preventDefault();const next=SQUARES[SQUARES.indexOf(s)+(reversed()?-delta:delta)];cells[next]?.focus()}
 });
-render();runBot();
+function eraseHistory(){
+ const clean=freshPrefs(prefs);
+ try{
+  if(!book)return false;
+  book.write({prefs:clean,moves:[],games:[],listed:false});
+ }catch{return false}
+ stop();release();match.reset();log=[];result=null;games=[];listed=false;legacy=false;
+ Object.assign(prefs,clean);loadPuzzle();
+ $('party').replaceChildren();$('captureNotice').textContent='';
+ notice=['Fresh start!','Your games and stars are cleared. Let’s play!'];
+ render();
+ return true;
+}
+function historyView(page='list'){
+ if($('journal'))return;
+ release();stop();controls();boardView();
+ showHistory({games,page,arrow,levels,names,mode:prefs.mode,erase:eraseHistory,
+  hasBoard:!!log.length,starCount:prefs.solved.length,
+  close:()=>{
+   const resume=legacy;
+   legacy=false;render();
+   if(resume||waiting())runBot();
+  }
+ });
+}
+$('gameHistory').onclick=()=>historyView();
+const entry=new URLSearchParams(window.location.search).get('history');
+if(entry==='reset'||entry==='open'){
+ window.history.replaceState(null,'',window.location.pathname);
+ historyView(entry==='reset'?'reset':'list');
+}else if(legacy)historyView('welcome');
+else{render();runBot()}
 

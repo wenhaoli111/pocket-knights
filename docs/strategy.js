@@ -32,6 +32,10 @@ function mateInOne(g,moves){
     return mates;
   });
 }
+export function winningMove(game){
+  const m=mateInOne(game,game._moves());
+  return m?simple(m):null;
+}
 // A lone king has at most eight replies. Check short forced wins here before
 // the timed evaluation so a slower device can give the same finishing hint.
 function finishAgainstKing(g,moves){
