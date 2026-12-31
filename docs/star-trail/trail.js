@@ -1,4 +1,4 @@
-import {HEIGHT,FINISH,stars,session,tick} from './engine.js';
+import {HEIGHT,FINISH,stars,powers,session,tick} from './engine.js';
 import {field,star} from './paint.js';
 
 const $=id=>document.getElementById(id);
@@ -13,8 +13,8 @@ try{Object.assign(saved,JSON.parse(localStorage.getItem(storeKey)))}catch{}
 const save=()=>{try{localStorage.setItem(storeKey,JSON.stringify(saved))}catch{}};
 const colors=['#ffd678','#b5f4c3','#ffb4d4','#8cf4fb','#d1bbff'];
 let game=session(),mode='welcome',cam=0,gameWidth=960,pixelScale=1;
-let last=0,accumulator=0,jumpPressed=false,noticeTimer,particles=[],endTime=0;
-const inputs={left:new Set(),right:new Set(),jump:new Set()};
+let last=0,accumulator=0,jumpPressed=false,castPressed=false,noticeTimer,particles=[],endTime=0;
+const inputs={left:new Set(),right:new Set(),jump:new Set(),cast:new Set()};
 const cards={welcome:$('welcome'),paused:$('break'),won:$('finish')};
 const step=1/120;
 
@@ -82,6 +82,16 @@ function updateHUD(){
  const progress=Math.min(100,Math.floor(game.x*100/FINISH));
  $('distance').style.width=progress+'%';$('distance').parentElement.setAttribute('aria-valuenow',progress);
 }
+function updateTool(){
+ const equipped=game.equipped;
+ const symbol=equipped==='moon'?'☾':'✦';
+ $('gear').hidden=!equipped;
+ $('toolIcon').textContent=$('castIcon').textContent=symbol;
+ $('toolName').textContent=powers[equipped]||'';
+ $('cast').dataset.equipped=equipped||'';
+ $('cast').title=equipped?powers[equipped]:'Pick up magic on the trail';
+ $('cast').setAttribute('aria-label',equipped?'Use '+powers[equipped]:'Magic. Pick up a wand first.');
+}
 function message(copy,delay=1700){
  const notice=$('notice');
  clearTimeout(noticeTimer);notice.textContent=copy;notice.hidden=false;
@@ -90,6 +100,7 @@ function message(copy,delay=1700){
 function resetInput(){
  for(const name of Object.keys(inputs)){inputs[name].clear();$(name).dataset.held='false'}
  jumpPressed=false;
+ castPressed=false;
 }
 function show(newMode){
  resetInput();
@@ -106,7 +117,7 @@ function show(newMode){
 function start(){
  unlock();
  game=session();cam=0;particles=[];endTime=0;accumulator=0;
- show('playing');updateHUD();scene.focus({preventScroll:true});
+ show('playing');updateHUD();updateTool();scene.focus({preventScroll:true});
  message('Hold Jump to go higher.',2350);
 }
 function resume(){unlock();show('playing')}
@@ -118,6 +129,10 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){resetInput
 window.addEventListener('blur',()=>{resetInput();pause()});
 function press(name,id){
  if(mode!=='playing')return;
+ if(name==='cast'&&!inputs.cast.size){
+  if(!game.equipped)message('Find the sparkling Star Wand first.');
+  castPressed=true;
+ }
  if(name==='jump'&&!inputs.jump.size)jumpPressed=true;
  inputs[name].add(id);$(name).dataset.held='true';
 }
@@ -135,9 +150,13 @@ for(const name of Object.keys(inputs)){
  const lift=e=>release(name,e.pointerId);
  for(const type of ['pointerup','pointercancel','lostpointercapture'])element.addEventListener(type,lift);
 }
-const keys={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'jump',KeyW:'jump',Space:'jump'};
+const keys={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'jump',KeyW:'jump',Space:'jump',KeyX:'cast'};
 window.addEventListener('keydown',event=>{
  if(event.code==='Escape'||event.code==='KeyP'){
+  if(event.code==='Escape'&&isExpanded()){
+   if(!nativeFull()){event.preventDefault();setExpanded(false)}
+   return;
+  }
   if(mode==='playing'){event.preventDefault();pause()}
   else if(mode==='paused'){event.preventDefault();resume()}
   return;
@@ -155,17 +174,19 @@ function celebrate(){
  if(count>saved.best){saved.best=count;save();best()}
  endTime=performance.now();show('won');$('again').focus({preventScroll:true});
 }
-function event(type,x,y){
+function event(type,x,y,kind){
  if(type==='finish'){celebrate();return}
  if(type==='checkpoint')message('Checkpoint!');
  if(type==='retry')message('Back at your lantern. Try again!');
  if(type==='crown')message('Secret star found!',2200);
- if(!reduce.matches&&['star','retry','checkpoint','crown','land'].includes(type)){
+ if(type==='stomp'&&game.cleared.size===1)message('Nice bounce!');
+ if(type==='power'){updateTool();message(powers[kind]+' equipped!',2450)}
+ if(!reduce.matches&&['star','retry','checkpoint','crown','land','stomp','zap','power'].includes(type)){
   const n=type==='land'?5:13;
   for(let i=0;i<n;i++){
    const angle=Math.random()*Math.PI*2,speed=32+Math.random()*107;
    particles.push({x,y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed-51,
-    life:.37+Math.random()*.44,size:2+Math.random()*5,color:colors[(type==='crown'?2:i)%colors.length]});
+    life:.37+Math.random()*.44,size:2+Math.random()*5,color:colors[(type==='crown'||type==='zap'?2:i)%colors.length]});
   }
  }
 }
@@ -214,8 +235,9 @@ function frame(now){
  if(mode==='playing'){
   accumulator+=dt;
   while(accumulator>=step&&mode==='playing'){
-   tick(game,step,{left:!!inputs.left.size,right:!!inputs.right.size,jump:jumpPressed,held:!!inputs.jump.size},event);
-   jumpPressed=false;accumulator-=step;
+   tick(game,step,{left:!!inputs.left.size,right:!!inputs.right.size,jump:jumpPressed,
+    held:!!inputs.jump.size,cast:castPressed||!!inputs.cast.size},event);
+   jumpPressed=false;castPressed=false;accumulator-=step;
   }
   const target=Math.max(0,Math.min(FINISH+155-gameWidth,game.x-gameWidth*(game.facing>0 ? .35 : .57)));
   cam=game.flash>.32?target:cam+(target-cam)*Math.min(1,dt*8.8);
@@ -229,6 +251,39 @@ function frame(now){
  requestAnimationFrame(frame);
 }
 scene.tabIndex=-1;
+const shell=document.querySelector('.shell');
+const nativeFull=()=>document.fullscreenElement||document.webkitFullscreenElement;
+const isExpanded=()=>shell.classList.contains('expanded');
+function setExpanded(active){
+ shell.classList.toggle('expanded',active);
+ document.body.classList.toggle('expandedBody',active);
+ const label=active?'Exit full screen':'Full screen';
+ $('full').setAttribute('aria-pressed',String(active));
+ $('full').setAttribute('aria-label',label);
+ $('full').title=label;
+}
+let requesting=false;
+$('full').onclick=async()=>{
+ if(requesting)return;
+ requesting=true;
+ const enter=!isExpanded()&&!nativeFull();
+ try{
+  if(!enter){
+   const exit=document.exitFullscreen||document.webkitExitFullscreen;
+   if(nativeFull()&&exit)await exit.call(document);
+   setExpanded(false);
+  }else{
+   // Expand to the viewport when the browser lacks element fullscreen.
+   const request=shell.requestFullscreen||shell.webkitRequestFullscreen;
+   setExpanded(true);
+   if(request)await request.call(shell);
+  }
+ }catch{setExpanded(enter||!!nativeFull())}
+ finally{requesting=false}
+};
+for(const name of ['fullscreenchange','webkitfullscreenchange']){
+ document.addEventListener(name,()=>setExpanded(!!nativeFull()));
+}
 requestAnimationFrame(frame);
 if('serviceWorker' in navigator&&location.protocol!=='file:'){
  navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{});

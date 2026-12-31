@@ -1,6 +1,6 @@
 const root=new URL(self.registration.scope);
 const cachePrefix='pips-star-trail:';
-const cacheName=cachePrefix+'1';
+const cacheName=cachePrefix+'2';
 const urls=['index.html','trail.css','trail.js','engine.js','paint.js','forest.webp','icon.png','icon-512.png',
  'manifest.webmanifest','woodland.mp3','../pip.webp','../fanfare.mp3','../vendor/fredoka.woff2','../vendor/nunito.woff2']
  .map(path=>new URL(path,root).href);

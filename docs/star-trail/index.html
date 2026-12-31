@@ -20,6 +20,7 @@
   <div class="tools">
    <a class="chess" href="../">♞ <span>Pocket Knights</span></a>
    <button id="music" class="utility" aria-label="Mute music" title="Mute music">♫</button>
+   <button id="full" class="utility" aria-label="Full screen" title="Full screen" aria-pressed="false">⛶</button>
    <button id="pause" class="utility" aria-label="Pause" title="Pause" disabled>Ⅱ</button>
   </div>
  </header>
@@ -29,6 +30,7 @@
    <div class="counter"><span aria-hidden="true">★</span><strong id="stars">0</strong><small id="total"></small><span id="bonusDot" title="Secret star" hidden>✦</span></div>
    <div class="route" role="progressbar" aria-label="Distance to the castle" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="distance"></span><span class="flag" aria-hidden="true">⚑</span></div>
   </div>
+  <div id="gear" class="gear" hidden><span id="toolIcon" aria-hidden="true">✦</span><span id="toolName"></span></div>
   <div id="notice" role="status" hidden></div>
   <div class="cover" id="welcome">
    <div class="heroWords">
@@ -58,10 +60,13 @@
    <button class="pad" id="left" aria-label="Move left"><span aria-hidden="true">‹</span></button>
    <button class="pad" id="right" aria-label="Move right"><span aria-hidden="true">›</span></button>
   </div>
-  <p id="tip">Hold Jump to go higher.</p>
-  <button class="pad jump" id="jump" aria-label="Jump"><b aria-hidden="true">↑</b> Jump</button>
+  <p id="tip">Land on acorns to bounce.</p>
+  <div class="actions">
+   <button class="pad zap" id="cast" aria-label="Magic" data-equipped=""><b id="castIcon" aria-hidden="true">✦</b> Magic</button>
+   <button class="pad jump" id="jump" aria-label="Jump"><b aria-hidden="true">↑</b> Jump</button>
+  </div>
  </div>
- <footer><span>Keyboard <kbd>←</kbd><kbd>→</kbd> <kbd>Space</kbd></span><span id="best"></span></footer>
+ <footer><span>Keyboard <kbd>←</kbd><kbd>→</kbd> <kbd>Space</kbd> <kbd>X</kbd> Magic</span><span id="best"></span></footer>
 </main>
 <script type="module" src="./trail.js"></script>
 </body>

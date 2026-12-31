@@ -1,4 +1,4 @@
-import {GROUND,HEIGHT,FINISH,terrain,platforms,checkpoints,acorns,acornPosition,ornaments,stars} from './engine.js';
+import {GROUND,HEIGHT,FINISH,terrain,platforms,checkpoints,acorns,acornPosition,ornaments,stars,powerUps} from './engine.js';
 const TAU=Math.PI*2;
 const random=k=>{const n=Math.sin(k*127.1+25.31)*43758.5453;return n-Math.floor(n)};
 const inView=(x,w,cam,width)=>x+w>=cam&&x<=cam+width;
@@ -57,6 +57,27 @@ function nut(ctx,x,y,angle){
  ctx.fillStyle='#643f35';ctx.fill();ctx.strokeStyle='#54342e';ctx.lineWidth=2;ctx.stroke();
  ctx.strokeStyle='#996c49';ctx.lineWidth=2;for(let i=-12;i<15;i+=6){ctx.beginPath();ctx.moveTo(i,-12);ctx.lineTo(i+4,-4);ctx.stroke()}
  ctx.strokeStyle='#5a422e';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,-18);ctx.quadraticCurveTo(-1,-23,5,-24);ctx.stroke();ctx.restore();
+}
+function crescent(ctx,x,y,r,spin){
+ ctx.save();ctx.translate(x,y);ctx.rotate(spin);
+ ctx.beginPath();
+ ctx.arc(0,0,r,Math.PI*.52,Math.PI*1.48);
+ ctx.bezierCurveTo(-r*.35,-r*.68,-r*.35,r*.68,-r*.063,r*.998);
+ ctx.closePath();
+ ctx.fillStyle='#c9e6ff';ctx.fill();
+ ctx.strokeStyle='#6177cb';ctx.lineWidth=2.5;ctx.stroke();ctx.restore();
+}
+function magic(ctx,x,y,kind,t,item){
+ const moon=kind==='moon';
+ const glow=ctx.createRadialGradient(x,y,2,x,y,item?32:21);
+ glow.addColorStop(0,moon?'#96c7ffc5':'#fff29bcf');
+ glow.addColorStop(1,'#ffe5b500');
+ ctx.fillStyle=glow;ctx.fillRect(x-34,y-34,68,68);
+ if(item&&!moon){
+  ctx.strokeStyle='#914f80';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(x-12,y+17);ctx.lineTo(x+10,y-9);ctx.stroke();
+  star(ctx,x+12,y-11,14,'#ffe08c','#a35b77');
+ }else if(moon)crescent(ctx,x,y,item?19:13,item?-.2:t*20);
+ else star(ctx,x,y,10,'#fff493','#d7a447');
 }
 function sign(ctx,x,y,label){
  ctx.fillStyle='#745644';ctx.fillRect(x-4,y,8,GROUND-y);
@@ -155,7 +176,7 @@ export function field(ctx,width,cam,s,forest,particles,reduced){
   for(let k=1;k<Math.floor(w/48);k++)flowers(ctx,x+k*47,y,k+x);
  }
  for(const [i,x] of checkpoints.entries())if(i&&inView(x-75,139,cam,width))lantern(ctx,x,GROUND-75,s.checkpoint>=i,s.time);
- for(const [x,y,caption] of [[266,406,'Jump ↑'],[1488,399,'Keep going ›'],[7300,402,'Castle ›']]){
+ for(const [x,y,caption] of [[266,406,'Jump ↑'],[1060,401,'Bounce!'],[1488,399,'Keep going ›'],[7300,402,'Castle ›']]){
   if(inView(x-46,92,cam,width))sign(ctx,x,y,caption);
  }
  if(inView(FINISH-155,300,cam,width))castle(ctx,FINISH,s.won);
@@ -170,10 +191,20 @@ export function field(ctx,width,cam,s,forest,particles,reduced){
   star(ctx,x,y+bob,r,secret?'#ffbfe8':'#ffda75',secret?'#a94580':'#94612d');star(ctx,x-2,y+bob-2,r*.49,'#fff5c5',null);
  }
  for(const [i] of acorns.entries()){
+  if(s.cleared.has(i))continue;
   const {x,y,direction}=acornPosition(i,s.time);
   if(inView(x-23,46,cam,width))nut(ctx,x,y,(x-acorns[i][0])/18+direction*.08);
  }
+ for(const [index,item] of powerUps.entries()){
+  if(!s.taken.has(index)&&inView(item.x-34,68,cam,width)){
+   const bob=reduced?0:Math.sin(s.time*4+index)*4;
+   magic(ctx,item.x,item.y+bob,item.kind,0,true);
+  }
+ }
  fox(ctx,s);
+ for(const shot of s.shots){
+  if(inView(shot.x-24,48,cam,width))magic(ctx,shot.x,shot.y,shot.kind,reduced?0:shot.age,false);
+ }
  for(const p of particles){
   ctx.globalAlpha=Math.min(1,p.life*1.7);star(ctx,p.x,p.y,p.size,p.color,null);
  }
